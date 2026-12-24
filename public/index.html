@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Sofa Games</title>
+<meta name="claude:search" content="The Sofa Games is a two-player party game for couples: twenty short household-Olympics mini-games such as pillow sumo, sofa throwing, cat curling, a duvet tug of war and word smuggling, plus co-op events. Two people play on one device or on two devices online, with chat and emoji reactions, a medal night and stakes. Bold retro sports-poster look with cushion characters on a sofa.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <button id="bHome" type="button" hidden>Leave</button>
+  <div id="hud"></div>
+  <div id="tools">
+    <claude-share></claude-share>
+    <button id="bFace" type="button" hidden aria-label="Turn the screen for face to face play" title="Face to face / side by side"><svg viewBox="0 0 24 24"><path d="M7 4v13m0 0-3-3m3 3 3-3M17 20V7m0 0-3 3m3-3 3 3"/></svg></button>
+    <button id="bEmo" type="button" aria-label="Send a reaction" title="React"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.4 3 4 3s3-1 4-3M9 9v.5M15 9v.5"/></svg></button>
+    <button id="bChat" type="button" hidden aria-label="Open chat" title="Chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><i id="unread" hidden></i></button>
+    <button id="bSnd" type="button" aria-label="Sound on or off" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9c1.5 1.8 1.5 4.2 0 6M18.5 6.5c3 3.2 3 7.8 0 11"/></svg></button>
+  </div>
+</header>
+<main id="app"></main>
+<section id="play" hidden></section>
+<div id="emos" hidden></div>
+<aside id="chat" hidden aria-label="Chat">
+  <div class="ch"><b id="chTitle">Chat</b><button id="chX" type="button">Close</button></div>
+  <div id="log" role="log" aria-live="polite"></div>
+  <div id="typing"></div>
+  <div id="chEmo"></div>
+  <form id="chF"><input id="chT" maxlength="280" autocomplete="off" placeholder="Say something" aria-label="Message"><button type="submit">Send</button></form>
+</aside>
+<div id="air" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<script src="js/core.js"></script>
+<script src="js/net.js"></script>
+<script src="js/games-arcade.js"></script>
+<script src="js/games-olympic.js"></script>
+<script src="js/games-mind.js"></script>
+<script src="js/games-luck.js"></script>
+<script src="js/games-words.js"></script>
+<script src="js/games-together.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
