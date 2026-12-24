@@ -10,6 +10,15 @@ Thirty-two short, ridiculous events for exactly two people: pillow sumo, pancake
 - **Different sofas:** two screens. One of you opens a sofa and sends the link or the four-letter code, the other joins. Voice, chat and emoji reactions included.
 - **Medal night:** six events in a row, with a stake for the winner to collect.
 
+## Put it on your phone
+
+Open the game in your phone's browser and use **Put it on your phone** in the lobby.
+
+- **Android** (Chrome, Edge, Samsung Internet): tap Install. In other browsers, use the menu and choose Install or Add to Home screen.
+- **iPhone and iPad:** tap the Share button, then Add to Home Screen.
+
+It then opens full screen from its own icon, and same-sofa events work without internet. Online play still needs a connection. New versions arrive by themselves the next time you open it with internet.
+
 ## How online play connects
 
 On GitHub Pages the two browsers link directly over WebRTC. The free [PeerJS](https://peerjs.com) service introduces them by sofa code, and public STUN servers (Google, Cloudflare) help them find each other. Game data and chat then go straight between the two browsers, encrypted, and are not saved anywhere. As with any direct connection, the two devices can see each other's IP address.
@@ -42,5 +51,6 @@ Then open http://localhost:4173. On the same Wi-Fi, use the address the server p
 - `public/js/app.js` is the engine: screens, input, syncing, chat.
 - `public/js/net.js` holds the ways to connect two devices.
 - `public/js/voice.js` is the voice chat.
+- `public/manifest.webmanifest`, `public/sw.js` and `public/js/install.js` make it installable and let it open without internet.
 - `public/js/games-*.js` hold the events. Each one is a `game({...})` block, so copy one to add your own.
 - `server.js` is the optional server.

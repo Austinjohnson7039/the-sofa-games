@@ -137,5 +137,9 @@ svg path, svg circle { vector-effect: none; } #tools svg { width: 26px; fill: no
 .curse { display: inline-block; padding: 8px 20px; border-radius: 16px; background: var(--ink); color: var(--sun); font: 400 clamp(20px, 3vw, 28px)/1.15 var(--head); }
 .crayon-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; } #play.panel .easel.live { width: min(620px, 100%, 62vh); }
 @media (max-width: 560px) { .ink { gap: 5px; } .ink button { width: 40px; height: 40px; } .mitts [data-x=act] { font-size: 21px; } }
+/* The offer to install. */
+.inst { background: var(--mint); } .inst .in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; } .inst img { display: block; border-radius: 20px; } .inst h2 { font-size: clamp(24px, 3vw, 32px); margin-bottom: 4px; } .inst .go { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.inst ol { margin: 12px 0 0; padding-left: 22px; } .inst li { margin: 6px 0; } .inst li svg { width: 21px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) { .inst .in { grid-template-columns: auto minmax(0, 1fr); align-items: start; } .inst img { width: 64px; height: 64px; border-radius: 15px; } .inst .go { grid-column: 1 / -1; } }
 /* Small phones: five things share the top bar during an online game. */
 @media (max-width: 400px) { #bar { gap: 4px; padding-inline: 8px; } #bHome { padding: 0 8px; font-size: 14px; } #tools button { width: 35px; } #tools svg { width: 24px; } #hud { gap: 5px; } #hud .chip { padding: 4px 8px; min-width: 32px; } #hud .mid { font-size: 12px; line-height: 1.1; } }

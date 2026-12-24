@@ -190,6 +190,7 @@ class PeerWire {
   async open() {
     addEventListener('pagehide', this.bye = () => this.raw({ k: '_bye' }));
     this.tick = setInterval(() => { if (this.here && Date.now() - this.heard > 7000) this.drop(); }, 1000);
+    if (navigator.onLine === false && this.patience === 1) return setTimeout(() => this.fail('There is no internet connection. Same-sofa events still work.'));
     if (this.role === 'host') this.relay.wake(); else this.backup(4500);
     try { await loadPeer(); } catch { return this.lost('Could not load the connection library. Check your internet and try again.'); }
     this.start();

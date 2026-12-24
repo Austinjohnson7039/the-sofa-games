@@ -1,0 +1,23 @@
+{
+  "name": "The Sofa Games",
+  "short_name": "Sofa Games",
+  "description": "Thirty-two short, ridiculous events for exactly two people, on one sofa or two.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFC22E",
+  "theme_color": "#2A1533",
+  "lang": "en",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/shot-lobby.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Two cushions, one sofa" },
+    { "src": "icons/shot-hockey.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Pancake Hockey" },
+    { "src": "icons/shot-events.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Thirty-two events to pick from" },
+    { "src": "icons/shot-wide.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "The Sofa Games on a big screen" }
+  ]
+}

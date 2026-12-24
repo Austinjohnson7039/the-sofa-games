@@ -262,7 +262,7 @@ function drawStage(t) {
 const nightScore = () => { const w = App.meta.night?.won || []; return [w.filter(x => x === 0).length, w.filter(x => x === 1).length]; };
 let lobbyKey = '';
 function render() {
-  const m = App.meta, s = m.scr; play.hidden = s !== 'play'; app.hidden = s === 'play'; $('#bHome').hidden = s === 'lobby'; $('#bChat').hidden = !App.on; Voice.show(); if (s !== 'play') $('#bFace').hidden = true;
+  const m = App.meta, s = m.scr; play.hidden = s !== 'play'; app.hidden = s === 'play'; $('#bHome').hidden = s === 'lobby'; $('#bChat').hidden = !App.on; Voice.show(); Install.guard(); if (s !== 'play') $('#bFace').hidden = true;
   if (s !== 'play') { hudKey = ''; $('#hud').innerHTML = s === 'lobby' ? `<span class="mark">The Sofa Games</span>${m.wins[0] + m.wins[1] ? `<div class="chip c0"><b>${m.wins[0]}</b></div><div class="chip c1"><b>${m.wins[1]}</b></div>` : ''}` : m.night ? tally() : ''; }
   if (s === 'lobby') return lobby(); lobbyKey = ''; if (s === 'intro') intro(); if (s === 'result') result(); if (s === 'final') final();
 }
@@ -275,10 +275,10 @@ function lobby() {
   app.innerHTML = `
   <div class="hero"><canvas data-scene="lobby"></canvas><h1>The Sofa Games</h1><p class="sub">${GAMES.length} ridiculous events for exactly two people</p></div>
   <div class="who">${[0, 1].map(p => `<div><input id="name${p}" class="n${p}" maxlength="14" autocomplete="off" aria-label="Name of player ${p + 1}" ${lock(p)}>${lock(p) ? '' : `<div class="sw"><button type="button" data-look="${p}s">Shape</button><button type="button" data-look="${p}f">Fabric</button></div>`}</div>`).join('')}</div>
-  <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. ${Net.kind === 'room' ? 'Chat' : 'Voice, chat'} and reactions included.</span></button></div>${want ? linkUp() : ''}</section>
+  <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. ${Net.kind === 'room' ? 'Chat' : 'Voice, chat'} and reactions included.</span></button></div>${want ? linkUp() : ''}</section>${Install.later ? '' : Install.html()}
   <section class="band night"><h2>Play a medal night</h2><p>Six events: one arcade, one mind, one Olympic, one together, one words, one luck. Whoever wins the most collects the stake.</p><div class="row"><label for="stake">What is at stake<input id="stake" list="stakes" maxlength="90" autocomplete="off"><datalist id="stakes">${STAKES.map(s => `<option value="${s}">`).join('')}</datalist></label><button class="btn soft" type="button" id="shuf">Another stake</button><button class="btn sun" type="button" id="goNight">Start the night</button></div></section>
-  <section class="band"><h2>Or pick one event</h2><div class="chips"><button type="button" data-f="all" aria-pressed="${App.filter === 'all'}">All ${GAMES.length}</button><button type="button" data-f="new" aria-pressed="${App.filter === 'new'}">New</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${App.filter === k}">${v[0]}</button>`).join('')}</div><div class="grid">${GAMES.filter(g => App.filter === 'all' || (App.filter === 'new' ? g.isNew : g.cat === App.filter)).map(tile).join('')}</div></section>`;
-  app.scrollTop = top; paintNames(); $('#stake').value = App.stake ||= STAKES[Math.random() * STAKES.length | 0]; if ($('#jc')) $('#jc').value = code;
+  <section class="band"><h2>Or pick one event</h2><div class="chips"><button type="button" data-f="all" aria-pressed="${App.filter === 'all'}">All ${GAMES.length}</button><button type="button" data-f="new" aria-pressed="${App.filter === 'new'}">New</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${App.filter === k}">${v[0]}</button>`).join('')}</div><div class="grid">${GAMES.filter(g => App.filter === 'all' || (App.filter === 'new' ? g.isNew : g.cat === App.filter)).map(tile).join('')}</div></section>${Install.later ? Install.html() : ''}`;
+  app.scrollTop = top; Install.paint(); paintNames(); $('#stake').value = App.stake ||= STAKES[Math.random() * STAKES.length | 0]; if ($('#jc')) $('#jc').value = code;
   for (const p of [0, 1]) $('#name' + p).oninput = e => App.mode === 'guest' ? (act('name', e.target.value), LS.set('names', [e.target.value.slice(0, 14), LS.get('names', [])[1] || 'Cobalt'])) : apply('name', p, e.target.value);
 }
 function linkUp() {
@@ -314,7 +314,7 @@ app.addEventListener('click', e => {
   else if (d.m) { App.err = ''; if (d.m === 'local') { App.want = false; if (online() || App.wire) hangUp(); } else App.want = true; lobby(); }
   else if (d.r) act('ready', +d.r); else if (d.a) act(d.a);
   else if (d.sofa) connect(d.sofa, 'guest');
-  else if (b.id === 'vOn') Voice.toggle(); else if (b.id === 'open') connect(newCode(), 'host'); else if (b.id === 'bye') { App.want = true; hangUp(); lobby(); }
+  else if (b.id === 'vOn') Voice.toggle(); else if (b.id === 'inGo') Install.go(); else if (b.id === 'inNo') Install.notNow(); else if (b.id === 'open') connect(newCode(), 'host'); else if (b.id === 'bye') { App.want = true; hangUp(); lobby(); }
   else if (b.id === 'shuf') { App.stake = STAKES[(STAKES.indexOf($('#stake').value) + 1 + (Math.random() * 3 | 0)) % STAKES.length]; $('#stake').value = App.stake; }
   else if (b.id === 'goNight') { App.stake = $('#stake').value; act('night', App.stake); }
   else if (b.id === 'copy') navigator.clipboard?.writeText($('.url').textContent).then(() => { b.textContent = 'Copied'; }, () => { });
