@@ -2,6 +2,7 @@
 /* Three ways to connect two devices, behind one small interface:
      wire.send(obj)   reliable, in order
      wire.state(obj)  latest wins, may be dropped
+     wire.voice(v)    a slice of sound, may be dropped
      wire.onmsg(obj), wire.onpeer(isHere), wire.onerr(text)
    RoomWire runs inside a published Claude artifact. WsWire talks to server.js.
    PeerWire links two browsers directly, for static hosts such as GitHub Pages. */
@@ -21,6 +22,7 @@ class WsWire {
   }
   send(o) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); }
   state(o) { if (this.ws?.readyState === 1 && this.ws.bufferedAmount < 20000) this.ws.send(JSON.stringify(o)); }
+  voice(v) { this.state({ k: 'voc', v: [v] }); }
   close() { this.dead = true; this.ws?.close(); }
 }
 
@@ -58,6 +60,7 @@ class RoomWire {
   flush() { let size = 0; const q = []; for (const x of this.out) { size += x[2].length * 1.3 + 12; if (size > 1300 && q.length) break; q.push(x); } this.r?.presence({ q, a: this.got }).catch(() => { }); }
   send(o) { if (!this.to) return; const s = Array.from(JSON.stringify(o)); for (let i = 0; i < s.length; i += 500) this.out.push([++this.seq, i + 500 < s.length ? 1 : 0, s.slice(i, i + 500).join('')]); this.flush(); }
   state(o) { if (this.here) this.r.presence({ s: o }).catch(() => { }); }
+  voice() { }
   close() { this.dead = true; this.r?.leave().catch(() => { }); }
 }
 
@@ -109,29 +112,31 @@ class Post {
 
 /* Looks like a PeerJS connection to PeerWire. The free services limit how many messages a second they pass on, so everything
    leaves in parcels, at most one per "gap". A parcel holds what we have received so far, any messages the other side has not
-   confirmed yet (a lost parcel heals with the next one) and the newest live state. */
+   confirmed yet (a lost parcel heals with the next one), slices of voice and the newest live state. */
 class RelayLink {
-  constructor(post, k) { this.post = post; this.k = k; this.gap = post.gap; this.relay = this.open = true; this.f = { data: [], close: [], open: [] }; this.seq = this.got = this.ctr = this.last = this.at = 0; this.rtt = 400; this.out = new Map(); this.hold = new Map(); post.sub(k.into, b => this.hear(b)); this.tick = setInterval(() => { if (this.out.size) this.go(); }, 200); }
+  constructor(post, k) { this.post = post; this.k = k; this.gap = post.gap; this.relay = this.open = true; this.f = { data: [], close: [], open: [], voice: [] }; this.vq = []; this.seq = this.got = this.ctr = this.last = this.at = 0; this.rtt = 400; this.out = new Map(); this.hold = new Map(); post.sub(k.into, b => this.hear(b)); this.tick = setInterval(() => { if (this.out.size) this.go(); }, 200); }
   on(e, f) { this.f[e].push(f); }
   say(e, x) { for (const f of [...this.f[e]]) f(x); }
   send(s) { this.out.set(++this.seq, { s, at: 0, last: 0 }); this.go(); }
   state(s) { this.next = s; this.go(); }
+  voice(v) { this.vq.push(v); if (this.vq.length > 25) this.vq.shift(); this.go(); }
   go() { const w = this.gap - (Date.now() - this.at); if (w <= 0) this.parcel(); else this.pT ||= setTimeout(() => { this.pT = 0; if (Date.now() - this.at >= this.gap - 5) this.parcel(); }, w); }
   async parcel() {
     if (!this.open) return; const now = Date.now(), late = Math.max(350, Math.min(3000, this.rtt * 2 + 120)), q = []; let size = 0, w = 0;
     for (const [n, m] of this.out) { if (++w > 60 || size > 12000) break; if (m.at && now - m.last < late && size + m.s.length > 1200) continue; size += m.s.length; m.at ||= now; m.last = now; q.push([n, m.s]); }
-    const s = (this.post.w?.bufferedAmount || 0) < 20000 && this.next || ''; if (!q.length && !s && !this.owe) return; this.next = ''; this.owe = false; this.at = now;
+    const free = (this.post.w?.bufferedAmount || 0) < 20000, s = free && this.next || '', v = free ? this.vq : []; if (!q.length && !s && !v.length && !this.owe) return; this.next = ''; this.vq = []; this.owe = false; this.at = now;
     const iv = new Uint8Array(12); new DataView(iv.buffer).setUint32(8, ++this.ctr);
-    const b = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.k.tx, utf(JSON.stringify([this.got, this.seq, q]) + '\n' + s)); this.post.pub(this.k.out, glue(iv.subarray(8), new Uint8Array(b)));
+    const b = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.k.tx, utf(JSON.stringify(v.length ? [this.got, this.seq, q, v] : [this.got, this.seq, q]) + '\n' + s)); this.post.pub(this.k.out, glue(iv.subarray(8), new Uint8Array(b)));
   }
   async hear(b) {
     if (b.length < 20) return; const iv = glue(new Uint8Array(8), b.subarray(0, 4)), i = new DataView(iv.buffer).getUint32(8); let s, h; try { s = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, this.k.rx, b.subarray(4))); h = JSON.parse(s.slice(0, s.indexOf('\n'))); } catch { return; }
-    if (!this.open) return; const [ack, seq, q] = h; s = s.slice(s.indexOf('\n') + 1); if (!this.met) { this.met = true; this.say('open'); }
+    if (!this.open) return; const [ack, seq, q, v] = h; s = s.slice(s.indexOf('\n') + 1); if (!this.met) { this.met = true; this.say('open'); }
     for (const [n, m] of this.out) { if (n > ack) break; this.rtt += (Math.min(3000, Date.now() - m.at) - this.rtt) * .1; this.out.delete(n); }
     for (const [n, x] of q) if (n > this.got && n < this.got + 400) this.hold.set(n, x);
     while (this.hold.has(this.got + 1)) { const m = this.hold.get(++this.got); this.hold.delete(this.got); this.say('data', m); }
     // State only counts once every message sent before it has arrived.
     if (s && i > this.last && seq <= this.got) { this.last = i; this.say('data', '0' + s); }
+    if (v) this.say('voice', v);
     if (q.length) this.owe = true; if (q.length || this.out.size) this.go();
   }
   close() { if (!this.open) return; this.open = false; clearInterval(this.tick); clearTimeout(this.pT); this.post.unsub(this.k.into); this.say('close'); }
@@ -167,7 +172,7 @@ class Relay {
   /* Guest: keep knocking until the host answers. */
   async ask(sid) {
     if (!this.can || this.asking || this.dead) return; const my = this.asking = {}; this.since ||= Date.now(); await this.wake(); const me = await this.keys(), id = dice(16), t = this.base + '/' + hex(id); if (this.asking !== my) return; let n = 0, heard = false;
-    const go = () => { n++; this.posts.forEach((p, i) => { if (!heard && (!i || n > 4) && (n < 40 || n % 6 === 0)) p.pub(this.base, glue([1], id, me.pub)); }); }; my.stop = () => { clearInterval(my.i); for (const p of this.posts) p.unsub(t); };
+    const go = () => { n++; this.posts.forEach((p, i) => { if (!heard && (!i || n > 8) && (n < 40 || n % 6 === 0)) p.pub(this.base, glue([1], id, me.pub)); }); }; my.stop = () => { clearInterval(my.i); for (const p of this.posts) p.unsub(t); };
     for (const p of this.posts) p.sub(t, async b => {
       if (heard || b[0] !== 2 || b.length !== 66) return; heard = true; let c;
       try { c = new RelayLink(p, await this.agree(me, b.slice(1))); } catch { heard = false; return; } if (this.asking !== my) return c.close();
@@ -234,6 +239,7 @@ class PeerWire {
       let m; try { m = JSON.parse(this.part); } catch { } this.part = ''; if (!m) return;
       if (m.k === '_err') this.fail(String(m.m).slice(0, 120)); else if (m.k === '_bye') this.drop(); else this.onmsg(m);
     });
+    if (c.relay) c.on('voice', v => { if (this.c === c) this.onmsg({ k: 'voc', v }); });
     c.on('close', () => { if (this.c === c) this.drop(); });
     this.onpeer(true);
   }
@@ -241,6 +247,7 @@ class PeerWire {
   raw(o) { const c = this.c; if (!c?.open) return; const s = JSON.stringify(o).replace(/[^\x20-\x7e]/g, x => '\\u' + x.charCodeAt(0).toString(16).padStart(4, '0')); try { for (let i = 0; i < s.length; i += 4000) c.send((i + 4000 < s.length ? '1' : '0') + s.slice(i, i + 4000)); } catch { } }
   send(o) { this.raw(o); }
   state(o) { if (this.c?.relay) return this.c.state(JSON.stringify(o)); if ((this.c?.dataChannel?.bufferedAmount ?? 0) < 20000) this.raw(o); }
+  voice(v) { if (this.c?.relay) this.c.voice(v); else this.state({ k: 'voc', v: [v] }); }
   close() { this.raw({ k: '_bye' }); this.dead = true; clearInterval(this.tick); clearTimeout(this.wait); clearTimeout(this.bt); const c = this.c; setTimeout(() => { if (c?.relay) c.close(); this.relay.end(); }, 600); if (this.bye) removeEventListener('pagehide', this.bye); const p = this.peer; setTimeout(() => p?.destroy(), 300); }
 }
 

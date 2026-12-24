@@ -179,6 +179,7 @@ function pump(now) {
 }
 function frame(now) {
   requestAnimationFrame(frame); pump(now);
+  Voice.tick();
   if (App.meta.scr === 'play' && App.S) { if (App.G.lay === 'panel') panel(); else { drawAll(); pads(); } hud(); } else drawStage(now / 1000);
 }
 requestAnimationFrame(frame);
@@ -261,7 +262,7 @@ function drawStage(t) {
 const nightScore = () => { const w = App.meta.night?.won || []; return [w.filter(x => x === 0).length, w.filter(x => x === 1).length]; };
 let lobbyKey = '';
 function render() {
-  const m = App.meta, s = m.scr; play.hidden = s !== 'play'; app.hidden = s === 'play'; $('#bHome').hidden = s === 'lobby'; $('#bChat').hidden = !App.on; if (s !== 'play') $('#bFace').hidden = true;
+  const m = App.meta, s = m.scr; play.hidden = s !== 'play'; app.hidden = s === 'play'; $('#bHome').hidden = s === 'lobby'; $('#bChat').hidden = !App.on; Voice.show(); if (s !== 'play') $('#bFace').hidden = true;
   if (s !== 'play') { hudKey = ''; $('#hud').innerHTML = s === 'lobby' ? `<span class="mark">The Sofa Games</span>${m.wins[0] + m.wins[1] ? `<div class="chip c0"><b>${m.wins[0]}</b></div><div class="chip c1"><b>${m.wins[1]}</b></div>` : ''}` : m.night ? tally() : ''; }
   if (s === 'lobby') return lobby(); lobbyKey = ''; if (s === 'intro') intro(); if (s === 'result') result(); if (s === 'final') final();
 }
@@ -274,21 +275,21 @@ function lobby() {
   app.innerHTML = `
   <div class="hero"><canvas data-scene="lobby"></canvas><h1>The Sofa Games</h1><p class="sub">${GAMES.length} ridiculous events for exactly two people</p></div>
   <div class="who">${[0, 1].map(p => `<div><input id="name${p}" class="n${p}" maxlength="14" autocomplete="off" aria-label="Name of player ${p + 1}" ${lock(p)}>${lock(p) ? '' : `<div class="sw"><button type="button" data-look="${p}s">Shape</button><button type="button" data-look="${p}f">Fabric</button></div>`}</div>`).join('')}</div>
-  <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. Chat and reactions included.</span></button></div>${want ? linkUp() : ''}</section>
+  <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. ${Net.kind === 'room' ? 'Chat' : 'Voice, chat'} and reactions included.</span></button></div>${want ? linkUp() : ''}</section>
   <section class="band night"><h2>Play a medal night</h2><p>Six events: one arcade, one mind, one Olympic, one together, one words, one luck. Whoever wins the most collects the stake.</p><div class="row"><label for="stake">What is at stake<input id="stake" list="stakes" maxlength="90" autocomplete="off"><datalist id="stakes">${STAKES.map(s => `<option value="${s}">`).join('')}</datalist></label><button class="btn soft" type="button" id="shuf">Another stake</button><button class="btn sun" type="button" id="goNight">Start the night</button></div></section>
   <section class="band"><h2>Or pick one event</h2><div class="chips"><button type="button" data-f="all" aria-pressed="${App.filter === 'all'}">All ${GAMES.length}</button><button type="button" data-f="new" aria-pressed="${App.filter === 'new'}">New</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${App.filter === k}">${v[0]}</button>`).join('')}</div><div class="grid">${GAMES.filter(g => App.filter === 'all' || (App.filter === 'new' ? g.isNew : g.cat === App.filter)).map(tile).join('')}</div></section>`;
   app.scrollTop = top; paintNames(); $('#stake').value = App.stake ||= STAKES[Math.random() * STAKES.length | 0]; if ($('#jc')) $('#jc').value = code;
   for (const p of [0, 1]) $('#name' + p).oninput = e => App.mode === 'guest' ? (act('name', e.target.value), LS.set('names', [e.target.value.slice(0, 14), LS.get('names', [])[1] || 'Cobalt'])) : apply('name', p, e.target.value);
 }
 function linkUp() {
-  if (App.on) return `<div class="link-up"><div><h3>You are connected to <span data-him></span></h3><p>Either of you can pick the next event. Delay is evened out so neither side gets a head start.</p>${App.wire?.slow ? '<p class="via">Your networks blocked a direct link, so you are on the backup route. Fast events may feel a little slower.</p>' : ''}</div><div><button class="link" type="button" id="bye">Leave this sofa</button></div></div>`;
+  if (App.on) return `<div class="link-up"><div><h3>You are connected to <span data-him></span></h3><p>Either of you can pick the next event. Delay is evened out so neither side gets a head start.</p>${App.wire?.slow ? '<p class="via">Your networks blocked a direct link, so you are on the backup route. Fast events and voices may arrive a little late.</p>' : ''}</div><div>${Voice.can ? '<button class="btn" type="button" id="vOn"></button> ' : ''}<button class="link" type="button" id="bye">Leave this sofa</button></div></div>`;
   if (Net.kind === 'wait') return '<div class="link-up"><p>Connecting to the live room.</p></div>';
   if (Net.kind === 'none') return `<div class="link-up"><p><b>Online play is not reachable from here.</b> ${window.claude ? 'Both of you need to be signed in to Claude, and this page has to be shared with your partner by invitation.' : 'Start the game with "node server.js" and open the address it prints.'} Same-sofa play works without a connection.</p></div>`;
   const link = Net.info?.url || (Net.kind === 'ws' ? location.origin + '/' : Net.kind === 'peer' ? location.origin + location.pathname : '');
   if (App.mode === 'host') return `<div class="link-up"><div><h3>Your sofa code</h3><div class="code">${App.code}</div></div><div><h3>Now ask your partner to</h3><p>${link ? `open <span class="url">${esc(link)}#${App.code}</span> on their device.${Net.info?.url ? ' That address works on the same Wi-Fi.' : ''}` : 'open this same page, choose Different sofas, and sit down on yours. Invite them first with the Share button at the top.'}</p>${link ? '<button class="link" type="button" id="copy">Copy the link</button>' : ''}<button class="link" type="button" id="bye">Cancel</button></div></div>`;
   return `<div class="link-up"><div><h3>Start a sofa</h3><p>You get a four-letter code to give your partner.</p><p style="margin-top:10px"><button class="btn p0" type="button" id="open">Open a sofa</button></p></div><div><h3>Join your partner</h3>${Net.sofas.map(s => `<p style="margin-bottom:8px"><button class="btn p1" type="button" data-sofa="${esc(s.code)}">Sit with ${esc(s.name)}</button></p>`).join('')}<form class="join" id="jf"><input id="jc" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Sofa code"><button class="btn" type="submit" ${App.joining ? 'disabled' : ''}>${App.joining ? 'Joining' : 'Join'}</button></form>${App.err ? `<p class="err" role="alert">${esc(App.err)}</p>` : ''}</div></div>`;
 }
-function paintNames() { for (const p of [0, 1]) { const i = $('#name' + p); if (i && document.activeElement !== i) i.value = nm(p); } const h = $('[data-him]'); if (h) h.textContent = nm(1 - App.me); $('#chTitle').textContent = 'Chat with ' + nm(1 - App.me); }
+function paintNames() { for (const p of [0, 1]) { const i = $('#name' + p); if (i && document.activeElement !== i) i.value = nm(p); } const h = $('[data-him]'); if (h) h.textContent = nm(1 - App.me); $('#chTitle').textContent = 'Chat with ' + nm(1 - App.me); Voice.show(); }
 
 const CTLTXT = { act: 'the big button', lr: 'the arrows and the button', two: 'the two buttons', axis: 'the two buttons', lrud: 'the picture' };
 function intro() {
@@ -313,7 +314,7 @@ app.addEventListener('click', e => {
   else if (d.m) { App.err = ''; if (d.m === 'local') { App.want = false; if (online() || App.wire) hangUp(); } else App.want = true; lobby(); }
   else if (d.r) act('ready', +d.r); else if (d.a) act(d.a);
   else if (d.sofa) connect(d.sofa, 'guest');
-  else if (b.id === 'open') connect(newCode(), 'host'); else if (b.id === 'bye') { App.want = true; hangUp(); lobby(); }
+  else if (b.id === 'vOn') Voice.toggle(); else if (b.id === 'open') connect(newCode(), 'host'); else if (b.id === 'bye') { App.want = true; hangUp(); lobby(); }
   else if (b.id === 'shuf') { App.stake = STAKES[(STAKES.indexOf($('#stake').value) + 1 + (Math.random() * 3 | 0)) % STAKES.length]; $('#stake').value = App.stake; }
   else if (b.id === 'goNight') { App.stake = $('#stake').value; act('night', App.stake); }
   else if (b.id === 'copy') navigator.clipboard?.writeText($('.url').textContent).then(() => { b.textContent = 'Copied'; }, () => { });
@@ -333,6 +334,7 @@ function connect(code, role, back) {
   w.onpeer = on => {
     if (App.wire !== w) return; const was = App.on; App.on = on;
     if (on && role === 'guest') { if (App.mode !== 'guest') { App.mode = 'guest'; App.me = 1; App.joining = false; } w.send({ k: 'hi', name: App.myName, look: App.myLook }); }
+    if (on) Voice.meet(); else if (was) Voice.part();
     if (!on && was) { toast(nm(1 - App.me) + ' lost the connection. The game waits for them.'); SFX.bad(); }
     if (role === 'host') { if (on) Net.announce(null); else if (!was) return; }
     render();
@@ -341,7 +343,7 @@ function connect(code, role, back) {
   w.open(); if (role === 'host') { m.wins = [0, 0]; m.stars = 0; if (back?.meta) { Object.assign(m, back.meta, { ready: [0, 0] }); if (m.scr === 'play') m.scr = 'intro'; } Net.announce(code, nm(0)); } Seat.save(); render();
 }
 function hangUp(quiet) {
-  const was = App.mode; Seat.clear(); App.wire?.close(); App.wire = null; App.on = false; App.code = ''; App.joining = false; App.mode = 'local'; App.me = 0; App.dq = []; Net.announce(null); talk(false);
+  const was = App.mode; Seat.clear(); App.wire?.close(); App.wire = null; App.on = false; App.code = ''; App.joining = false; App.mode = 'local'; App.me = 0; App.dq = []; Net.announce(null); Voice.end(); talk(false);
   if (was === 'guest') { const m = App.meta; m.names = [App.myName, m.names[0]]; m.looks = [App.myLook, m.looks[0]]; m.wins = [0, 0]; m.night = null; }
   if (!quiet) { App.meta.scr = 'lobby'; render(); }
 }
@@ -363,6 +365,7 @@ function hear(m) {
     case 'blob': if (App.meta.n === m.n) App.blobs[m.p] = m.d; break;
     case 'chat': addChat(1 - App.me, String(m.t).slice(0, 280)); break;
     case 'typing': $('#typing').textContent = nm(1 - App.me) + ' is typing'; clearTimeout(App.tt); App.tt = setTimeout(() => { $('#typing').textContent = ''; }, 2200); break;
+    case 'vhi': case 'mic': case 'rtc': case 'voc': Voice.hear(m); break;
     case 'emo': fly(String(m.e).slice(0, 8), 1 - App.me); break;
   }
 }

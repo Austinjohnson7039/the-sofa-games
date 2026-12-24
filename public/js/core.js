@@ -120,7 +120,10 @@ function cushion(c, x, y, r, p, o = {}) {
     circ(c, s * ex + (o.lx || 0) * er * .4, ey + (o.ly || 0) * er * .4 + (m === 'sad' ? er * .3 : 0), er * (m === 'wow' ? .45 : .58), C.ink);
   }
   c.strokeStyle = C.ink; c.lineWidth = r * .08; c.beginPath();
-  if (m === 'joy') { c.arc(0, r * .24, r * .27, 0, Math.PI); c.closePath(); c.fillStyle = C.ink; c.fill(); }
+  // On a voice call the cushion's mouth moves with its player's voice.
+  const loud = m === 'sleep' ? 0 : Voice.loud(p);
+  if (loud > .08) { c.ellipse(0, r * .34, r * (.15 + .07 * loud), r * (.05 + .2 * loud), 0, 0, TAU); c.fillStyle = C.ink; c.fill(); }
+  else if (m === 'joy') { c.arc(0, r * .24, r * .27, 0, Math.PI); c.closePath(); c.fillStyle = C.ink; c.fill(); }
   else if (m === 'wow') { c.ellipse(0, r * .4, r * .11, r * .16, 0, 0, TAU); c.fillStyle = C.ink; c.fill(); }
   else if (m === 'sad') { c.arc(0, r * .56, r * .2, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
   else if (m === 'push') { c.moveTo(-r * .18, r * .36); c.lineTo(r * .18, r * .36); c.stroke(); }
@@ -177,7 +180,7 @@ const Bits = {
 /* ---------- sound, all synthesised ---------- */
 const Snd = {
   ctx: null, mute: false,
-  wake() { if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); return; } try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = this.ctx.createGain(); this.out.gain.value = .55; this.out.connect(this.ctx.destination); } catch { } },
+  wake() { if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { }); return; } try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = this.ctx.createGain(); this.out.gain.value = .55; this.out.connect(this.ctx.destination); } catch { } },
   tone(f, d = .12, type = 'sine', vol = .2, at = 0, to = 0) {
     if (!this.ctx || this.mute) return; const t = this.ctx.currentTime + at, o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);

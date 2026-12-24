@@ -7,7 +7,7 @@ Thirty-two short, ridiculous events for exactly two people: pillow sumo, pancake
 ## Ways to play
 
 - **Same sofa:** one screen. Lay a phone flat between you (player 2's side turns to face them) or share a keyboard.
-- **Different sofas:** two screens. One of you opens a sofa and sends the link or the four-letter code, the other joins. Chat and emoji reactions included.
+- **Different sofas:** two screens. One of you opens a sofa and sends the link or the four-letter code, the other joins. Voice, chat and emoji reactions included.
 - **Medal night:** six events in a row, with a stake for the winner to collect.
 
 ## How online play connects
@@ -18,6 +18,15 @@ Some networks (mobile data, hotels, strict routers) block direct links. If no di
 
 - It adds a delay of roughly 0.3 to 0.5 seconds there and back, which you may notice in the fast events.
 - These are free services with no promises. They use ports 8884 and 8084, so an office network that only allows normal web traffic can still block them. For something fully dependable, run the server below on a host of your own.
+
+## Voice chat
+
+Online, tap the microphone at the top to talk. It starts switched off, your browser asks first, and switching it off lets go of the microphone completely. Your partner hears you without turning anything on, and the chat panel has a button to silence them. When either of you talks, their cushion's mouth moves.
+
+- **Direct link:** an ordinary encrypted browser call, straight between the two of you.
+- **Backup route:** only the parts where someone speaks are sent, compressed and encrypted like the rest, usually about half a second late, and closer to a full second when the service is slow.
+- Nothing is recorded. The microphone turns itself off if your partner stays away for a minute, or if someone else takes their seat.
+- Browsers only allow the microphone on `https` pages and on `localhost`. If you run your own server, the `http://192...` address on your Wi-Fi can play and listen but not talk.
 
 ## Run your own server
 
@@ -32,5 +41,6 @@ Then open http://localhost:4173. On the same Wi-Fi, use the address the server p
 - `public/` is the whole game. Pushing to `main` publishes it to GitHub Pages.
 - `public/js/app.js` is the engine: screens, input, syncing, chat.
 - `public/js/net.js` holds the ways to connect two devices.
+- `public/js/voice.js` is the voice chat.
 - `public/js/games-*.js` hold the events. Each one is a `game({...})` block, so copy one to add your own.
 - `server.js` is the optional server.

@@ -31,7 +31,11 @@ claude-share { --claude-color: #2A1533; --claude-background: #FFC22E; --claude-r
 @media (max-width: 640px) { #bar { gap: 6px; } #hud { gap: 6px; } #hud .chip span { display: none; } #hud .chip { padding: 4px 10px; min-width: 38px; justify-content: center; } #hud .mid { font-size: 13px; } #bHome { padding: 0 12px; } #tools { gap: 0; } #tools button { width: 40px; } #hud .tally { gap: 3px; flex-wrap: nowrap; } #hud .tally i { width: 25px; height: 25px; border-radius: 8px; } }
 #tools button { position: relative; width: 44px; height: 44px; border-radius: 12px; } #tools button:hover { background: #ffffff22; }
 svg path, svg circle { vector-effect: none; } #tools svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
-#bSnd.off { opacity: .45; } #unread { position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; border-radius: 10px; background: var(--tom); color: #fff; font: 700 13px/20px Figtree, sans-serif; text-align: center; }
+#bSnd.off { opacity: .45; }
+/* The microphone: crossed out when off, sun yellow when on, with a ring that follows your voice and a dot for your partner's. */
+#bMic.live { background: var(--sun) !important; color: var(--ink); box-shadow: 0 0 0 calc(var(--me, 0) * 7px) #FFC22E80; } #bMic.live .cut { display: none; } #bMic.wait { opacity: .5; }
+#bMic i { display: none; position: absolute; right: 1px; bottom: 1px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); background: var(--tom); transform: scale(calc(1 + var(--him, 0) * .9)); } #bMic.h1 i { background: var(--cob); border-color: var(--pap); } #bMic.him i { display: block; }
+ #unread { position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; border-radius: 10px; background: var(--tom); color: #fff; font: 700 13px/20px Figtree, sans-serif; text-align: center; }
 .mark { font: 22px/1 var(--head); margin-right: auto; }
 
 /* ---- lobby ---- */
@@ -116,7 +120,8 @@ svg path, svg circle { vector-effect: none; } #tools svg { width: 26px; fill: no
 /* ---- talk ---- */
 #emos { position: fixed; z-index: 20; top: 66px; right: 10px; background: var(--ink); padding: 10px; border-radius: 22px; display: grid; grid-template-columns: repeat(6, 48px); gap: 2px; max-width: calc(100vw - 20px); } #emos button, #chEmo button { font-size: 28px; line-height: 1; height: 48px; border-radius: 12px; } #emos button:hover, #chEmo button:hover { background: #ffffff25; }
 #chat { position: fixed; z-index: 15; right: 0; top: 60px; bottom: 0; width: min(360px, 100%); background: var(--pap); display: flex; flex-direction: column; border-left: 6px solid var(--ink); }
-.ch { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 18px; font: 22px var(--head); } .ch button { min-height: 44px; padding: 0 12px; font: 700 15px Figtree, sans-serif; }
+.ch { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 18px; font: 22px var(--head); } .ch button, #vox button { min-height: 44px; padding: 0 12px; font: 700 15px Figtree, sans-serif; }
+#vox { display: flex; justify-content: space-between; align-items: center; margin: 0 12px 6px; padding: 2px 4px 2px 14px; border-radius: 14px; background: #2a15330f; font-size: 15px; } #vox button { flex: none; text-decoration: underline; text-underline-offset: 3px; }
 #log { flex: 1; overflow: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; } #log div { max-width: 84%; padding: 8px 14px; border-radius: 18px; color: #fff; overflow-wrap: anywhere; } #log .m0 { background: var(--tom); } #log .m1 { background: var(--cob); } #log .me { align-self: flex-end; border-bottom-right-radius: 5px; } #log .you { align-self: flex-start; border-bottom-left-radius: 5px; } #log .jumbo { background: none; font-size: 46px; line-height: 1.1; padding: 0; } #log .none { background: none; color: var(--ink); max-width: none; }
 #typing { height: 22px; padding: 0 18px; font-size: 14px; font-style: italic; } #chEmo { display: flex; overflow-x: auto; padding: 0 8px; } #chEmo button { flex: 1 0 44px; }
 #chF { display: flex; gap: 8px; padding: 8px 12px 14px; } #chF input { flex: 1; height: 48px; border-radius: 16px; border: 2px solid var(--ink); padding: 0 14px; background: #fff; } #chF button { min-height: 48px; padding: 0 18px; border-radius: 16px; background: var(--ink); color: #fff; font-weight: 700; }
@@ -132,3 +137,5 @@ svg path, svg circle { vector-effect: none; } #tools svg { width: 26px; fill: no
 .curse { display: inline-block; padding: 8px 20px; border-radius: 16px; background: var(--ink); color: var(--sun); font: 400 clamp(20px, 3vw, 28px)/1.15 var(--head); }
 .crayon-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; } #play.panel .easel.live { width: min(620px, 100%, 62vh); }
 @media (max-width: 560px) { .ink { gap: 5px; } .ink button { width: 40px; height: 40px; } .mitts [data-x=act] { font-size: 21px; } }
+/* Small phones: five things share the top bar during an online game. */
+@media (max-width: 400px) { #bar { gap: 4px; padding-inline: 8px; } #bHome { padding: 0 8px; font-size: 14px; } #tools button { width: 35px; } #tools svg { width: 24px; } #hud { gap: 5px; } #hud .chip { padding: 4px 8px; min-width: 32px; } #hud .mid { font-size: 12px; line-height: 1.1; } }
