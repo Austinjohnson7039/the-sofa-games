@@ -64,3 +64,44 @@ game({
   },
   refresh(S, el) { const b = $('.timer i', el); if (b) b.style.width = clamp(S.t / (S.ph ? TYPE_T : RACE_T), 0, 1) * 100 + '%'; }
 });
+
+
+/* ---------------- Hot Potato ---------------- */
+const HOTCATS = ['Things in a bathroom', 'Reasons to leave a party early', 'Things you can spread on toast', 'Animals smaller than a cat', 'Words for being tired', 'Things people say on the phone', 'Pizza toppings, good or bad', 'Things in a grandparent’s house', 'Jobs that need a uniform', 'Things that are always lost', 'Films with a sequel', 'Things that smell wonderful', 'Bad names for a baby', 'Things in the sea', 'Excuses for being late', 'Things you do on holiday', 'Vegetables', 'Things that beep', 'Fictional villains', 'Musical instruments', 'Things you should not microwave', 'Items on a wedding menu', 'Capital cities', 'Things that need batteries', 'Sports nobody watches', 'Things in this room', 'Sweets and chocolate bars', 'Things you say to a cat', 'Reasons to call in sick', 'Things that are round', 'Famous duos', 'Things you find at an airport', 'Breakfast foods', 'Things with a handle', 'Things that go wrong on a first date', 'Songs with a colour in the title'];
+const POTATO = '<svg class="spud" viewBox="0 0 200 170" aria-hidden="true"><path data-skin d="M22 96C8 48 52 14 100 18s90 24 82 78-46 62-92 58-60-24-68-58z" fill="#D9A45C" stroke="#8A5A24" stroke-width="6"/><g fill="#8A5A24"><circle cx="46" cy="70" r="4"/><circle cx="150" cy="116" r="5"/><circle cx="138" cy="44" r="4"/><circle cx="60" cy="128" r="4"/></g><circle cx="78" cy="80" r="15" fill="#fff"/><circle cx="124" cy="80" r="15" fill="#fff"/><circle cx="80" cy="82" r="8" fill="#2A1533"/><circle cx="122" cy="82" r="8" fill="#2A1533"/><ellipse cx="101" cy="116" rx="11" ry="14" fill="#2A1533"/><path d="M58 58l26 8M144 58l-26 8" stroke="#2A1533" stroke-width="6" stroke-linecap="round"/></svg>';
+game({
+  id: 'potato', isNew: 1, name: 'Hot Potato', cat: 'words', kind: 'vs', mins: 3, auth: 'host', lay: 'panel', ctl: 'act', keys: 'local', bg: '#FFC22E', fixed: ['q'],
+  line: 'Name one, throw it, and do not be holding it when it goes off.',
+  how: ['You get a subject, such as things that beep. Whoever holds the potato names one, then throws it.', 'On one sofa, say it out loud and hit your button. On two, type it. No repeats.', 'Been thrown nonsense? Press No way! to send it straight back, once a round. Nobody knows when it blows. First to 3.'],
+  art: '<rect width="120" height="90" fill="#9CCBF2"/><g transform="translate(26 6) rotate(-8 34 40) scale(.38)"><path d="M22 96C8 48 52 14 100 18s90 24 82 78-46 62-92 58-60-24-68-58z" fill="#E08A3C" stroke="#8A3A12" stroke-width="8"/><circle cx="78" cy="80" r="17" fill="#fff"/><circle cx="124" cy="80" r="17" fill="#fff"/><circle cx="80" cy="82" r="9" fill="#2A1533"/><circle cx="122" cy="82" r="9" fill="#2A1533"/><ellipse cx="101" cy="118" rx="13" ry="16" fill="#2A1533"/></g><path d="M26 18q-6-6 0-12M94 20q8-6 2-14M66 8q-5-5 1-9" stroke="#E63B2E" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M6 84q10-26 30-20l8 8" fill="none" stroke="#E63B2E" stroke-width="13" stroke-linecap="round"/><path d="M114 84q-10-26-30-20l-8 8" fill="none" stroke="#2A4BD8" stroke-width="13" stroke-linecap="round"/>',
+  init(S) { S.q = shuffle(S, HOTCATS).slice(0, 5); S.r = 0; S.sc = [0, 0]; S.b = S.first; this.fresh(S); },
+  // b holds the potato, from threw it, no counts the objections left, said lists the typed answers.
+  fresh(S) { S.ph = 0; S.t = 0; S.fu = rr(S, 15, 34); S.bt = 0; S.hold = 0; S.said = []; S.no = [1, 1]; S.k = 0; S.from = -1; S.msg = ''; },
+  key: S => S.r + '.' + S.ph + '.' + S.k + '.' + S.b, can: S => S.from === 1 - S.b && S.no[S.b] > 0,
+  input(S, p, b, dn, x) {
+    if (!dn) return; if (b === 'start' && S.ph === 0) { S.ph = 1; fx('go'); return; }
+    if (b === 'next' && S.ph === 2) { if (Math.max(...S.sc) > 2) return finish(S, { win: winner(...S.sc), score: S.sc, line: 'There is potato on the ceiling.' }); S.r++; this.fresh(S); return; }
+    if (S.ph !== 1 || p !== S.b || S.hold > 0) return;
+    if (b === 'no') { if (!this.can(S)) return; S.no[p] = 0; S.msg = (S.said.length ? '“' + S.said[S.said.length - 1] + '”? ' : '') + nm(p) + ' says no way!'; S.from = -1; fx('buzz'); }
+    else { if (b === 'say') { const w = String(x).trim().slice(0, 32), s = bare(w); if (!s || S.said.some(a => bare(a) === s)) return; S.said = [...S.said, w].slice(-30); } else if (b !== 'act' || online()) return; S.from = p; S.msg = ''; fx('whoosh'); }
+    S.b = 1 - p; S.k++; S.hold = .35;
+  },
+  tick(S, dt) { if (S.ph !== 1) return; S.t += dt; S.hold -= dt; S.bt -= dt; if (S.bt <= 0) { S.bt = lerp(.85, .24, clamp(S.t / 34, 0, 1)); fx('tick'); } if (S.t >= S.fu) { S.ph = 2; S.sc[1 - S.b]++; S.k++; S.msg = nm(S.b) + ' is wearing it'; fx('crash'); fx('shake', { v: 16 }); } },
+  hud: S => [S.sc[0], S.sc[1], 'First to 3'], hold: .1,
+  pub(S, el, send) {
+    const q = S.q[S.r], h = S.b, said = S.said.length ? `<p class="said">${S.said.slice(-6).map(esc).join(', ')}</p>` : '', no = this.can(S) ? '<button class="btn" type="button" data-x="no">No way! Send it back</button>' : '';
+    if (S.ph === 0) { el.innerHTML = `<p>${esc(nm(h))} starts with the potato</p><div class="big">${q}</div>${POTATO}<button class="btn p${h}" type="button">Light it</button>`; $('.btn', el).onclick = () => send('start'); return; }
+    if (S.ph === 2) { el.innerHTML = `<div class="big">Bang!</div><div class="spud-bits">${POTATO}</div><h2>${esc(S.msg)}</h2><p><b>A point to ${esc(nm(1 - h))}.</b></p>${said}<button class="btn" type="button">${Math.max(...S.sc) > 2 ? 'See who won' : 'Next potato'}</button>`; $('.btn', el).onclick = () => send('next'); return; }
+    el.innerHTML = `<p><b>${q}</b></p><h2 style="color:${PD[h]}">${esc(nm(h))} has it</h2>${POTATO}<p style="min-height:26px"><b>${esc(S.msg)}</b></p>`; const add = s => el.insertAdjacentHTML('beforeend', s);
+    if (!online()) add(`<div class="two" style="width:min(640px,100%)">${[0, 1].map(p => p === h ? `<div class="mitts"><button class="btn p${p}" type="button" data-x="act">Said it. Throw!${MOUSE ? `<br><span>${p ? '↓ or enter' : 'S or space'}</span>` : ''}</button>${no}</div>` : `<div class="mitts wait">${esc(nm(p))}, get ready</div>`).join('')}</div>`);
+    else if (App.me === h) {
+      add(`<form><input type="text" id="hp" maxlength="32" autocomplete="off" aria-label="Name one"><p id="hm" style="min-height:26px;margin:6px 0"></p><div class="crayon-row"><button class="btn p${h}" type="submit">Throw it</button>${no}</div></form>${said}`);
+      $('form', el).onsubmit = e => { e.preventDefault(); const w = $('#hp').value; if (!bare(w)) return; if (S.said.some(a => bare(a) === bare(w))) { $('#hm').textContent = 'Already said. Quick, another!'; $('#hp').select(); return; } send('say', w); }; $('#hp').focus();
+    } else add(`<p>They are thinking. Hands out.</p>${said}`);
+    for (const b of $$('[data-x]', el)) b.onpointerdown = () => send(b.dataset.x, null, h);
+  },
+  refresh(S, el) {
+    const s = $('.spud', el); if (!s) return; const h = S.ph === 1 ? clamp(S.t / 34, 0, 1) : S.ph, t = performance.now() / 1000, w = CALM ? 0 : h * 9 + (S.ph === 1 ? 2 : 0); s.style.transform = `rotate(${Math.sin(t * (6 + h * 26)) * w}deg) scale(${1 + h * .16 + Math.sin(t * (5 + h * 20)) * .03})`;
+    const p = $('[data-skin]', s), k = `rgb(${lerp(217, 230, h) | 0},${lerp(164, 59, h) | 0},${lerp(92, 46, h) | 0})`; if (p.getAttribute('fill') !== k) p.setAttribute('fill', k);
+  }
+});

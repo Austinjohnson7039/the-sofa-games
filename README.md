@@ -1,6 +1,6 @@
 # The Sofa Games
 
-Twenty short, ridiculous events for exactly two people: pillow sumo, sofa throwing, cat curling, a duvet tug of war, word smuggling, and six you play as a team.
+Thirty-two short, ridiculous events for exactly two people: pillow sumo, pancake hockey, stair bobsleigh, cat curling, a duvet tug of war, word smuggling, and nine you play as a team.
 
 **Play it: https://austinjohnson7039.github.io/the-sofa-games/**
 
@@ -14,7 +14,10 @@ Twenty short, ridiculous events for exactly two people: pillow sumo, sofa throwi
 
 On GitHub Pages the two browsers link directly over WebRTC. The free [PeerJS](https://peerjs.com) service introduces them by sofa code, and public STUN servers (Google, Cloudflare) help them find each other. Game data and chat then go straight between the two browsers, encrypted, and are not saved anywhere. As with any direct connection, the two devices can see each other's IP address.
 
-Some strict networks block direct links. The game says so when it happens. Switching one side to other Wi-Fi or mobile data usually helps, or run the server below.
+Some networks (mobile data, hotels, strict routers) block direct links. If no direct link opens within a few seconds, the game switches to a backup route by itself and says so in the lobby. On that route everything passes through a free public message service ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/), or [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) if that is down). The two browsers agree on a fresh key and encrypt everything first, so the service sees only scrambled data. Two things to know:
+
+- It adds a delay of roughly 0.3 to 0.5 seconds there and back, which you may notice in the fast events.
+- These are free services with no promises. They use ports 8884 and 8084, so an office network that only allows normal web traffic can still block them. For something fully dependable, run the server below on a host of your own.
 
 ## Run your own server
 

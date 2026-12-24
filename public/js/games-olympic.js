@@ -166,3 +166,82 @@ game({
     if (S.ph === 3) { box(c, 60, 330, 440, 96, 26, S.pts[0] < 0 ? C.ink : PC[S.pts[0]]); txt(c, S.pts[0] < 0 ? 'No cat made the rug' : nm(S.pts[0]) + ' scores ' + S.pts[1], 280, 378, 34, '#fff'); }
   }
 });
+
+
+/* ---------------- Stair Bobsleigh ---------------- */
+const STAIRS = 860; let runKey = null, runVal = null;
+function stairs(seed) { // the course: a bend for every step, plus things left on the stairs. Built from the shared seed.
+  if (seed === runKey) return runVal; runKey = seed; const o = { seed: seed ^ 0x51ed }, bend = [], ob = []; let cur = 0, want = 0, left = 34;
+  for (let i = 0; i < STAIRS + 90; i++) { if (--left < 0) { want = i > STAIRS - 40 ? 0 : rnd(o) < .22 ? 0 : (rnd(o) < .5 ? -1 : 1) * rr(o, .45, 1.15); left = ri(o, 34, 72); } cur += clamp(want - cur, -.045, .045); bend.push(cur); }
+  for (let z = 46; z < STAIRS - 24; z += ri(o, 13, 24)) { const r = rnd(o), k = r < .34 ? 'soap' : r < .7 ? 'basket' : 'cat', x = rr(o, -.72, .72); ob.push([z, x, k]); if (r > .86) ob.push([z, x > 0 ? x - .8 : x + .8, 'soap']); }
+  return runVal = { bend, ob };
+}
+game({
+  id: 'bob', isNew: 1, name: 'Stair Bobsleigh', cat: 'olympic', kind: 'vs', mins: 1, auth: 'own', lay: 'split', ctl: 'two', vw: 420, vh: 400, bg: '#F6D9A0',
+  line: 'Two mattresses, one very long staircase.',
+  how: ['Lean left and right through the bends. They throw you outwards.', 'Press both sides at once to tuck: faster, but you cannot steer.', 'Soap makes you fly. Laundry baskets and cats do not. First one down wins.'],
+  art: '<rect width="120" height="90" fill="#F6D9A0"/><path d="M48 14h24l48 76H0z" fill="#A86B34"/><path d="M52 14h16l34 76H18z" fill="#E8708A"/><g fill="#C9506B"><path d="M50.500 19h19l2.500 6H48zM45 33h30l4 8H41zM36 51h48l5 11H31zM25 75h70l7 15H18z"/></g><g transform="rotate(-8 60 58)"><rect x="34" y="54" width="52" height="19" rx="8" fill="#fff" stroke="#2A1533" stroke-width="3"/><path d="M42 58v11M52 58v11M68 58v11M78 58v11" stroke="#9CCBF2" stroke-width="4"/><circle cx="60" cy="44" r="16" fill="#E63B2E"/><circle cx="55" cy="41" r="4" fill="#fff"/><circle cx="66" cy="41" r="4" fill="#fff"/><circle cx="55" cy="40" r="2" fill="#2A1533"/><circle cx="66" cy="40" r="2" fill="#2A1533"/><ellipse cx="60" cy="52" rx="4" ry="5" fill="#2A1533"/></g><g transform="translate(74 21)"><circle r="6" fill="#2A4BD8"/><rect x="-9" y="4" width="18" height="5" rx="2" fill="#fff"/></g><path d="M14 40l-8 10M20 56L8 72M106 40l8 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
+  init(S) { S.sd = S.seed; S.w = 0; S.p = [0, 1].map(p => ({ z: 0, x: p ? .35 : -.35, v: 0, l: 0, r: 0, bo: 0, ow: 0, t: 0, dn: 0, i: 0 })); },
+  input(S, p, b, dn) { S.p[p][b === 'left' ? 'l' : 'r'] = dn ? 1 : 0; },
+  step(S, p, dt) {
+    const m = S.p[p], o = S.p[1 - p]; if (m.dn) return; m.t += dt; const T = stairs(S.sd), k = T.bend[m.z | 0] || 0, tuck = m.l && m.r, tow = o && o.z > m.z + 2 ? Math.min(2.4, (o.z - m.z) * .07) : 0; m.bo -= dt; m.ow -= dt;
+    let want = (m.ow > 0 ? 11 : tuck ? 28.5 : 24) + tow + (m.bo > 0 ? 10 : 0); const edge = Math.abs(m.x) > .98; if (edge) want *= .62; m.v = lerp(m.v, want, m.bo > 0 ? .09 : .028);
+    m.s = lerp(m.s || 0, tuck ? 0 : m.r - m.l, .16); m.x = clamp(m.x + (m.s * 1.95 - k * m.v * .05) * dt, -1.12, 1.12); if (edge && Math.random() < .25) fx('bits', { x: 210 + Math.sign(m.x) * 60, y: 330, c: C.wood2, n: 2, p });
+    m.z += m.v * dt; while (T.ob[m.i] && T.ob[m.i][0] < m.z) { const [, x, kind] = T.ob[m.i++]; if (Math.abs(x - m.x) > .27) continue; if (kind === 'soap') { m.bo = 1.25; fx('best'); fx('say', { x: 210, y: 180, t: 'Wheee!', p, z: 34 }); } else { m.ow = .75; m.v *= .4; m.bo = 0; fx(kind === 'cat' ? 'meow' : 'crash'); fx('shake', { v: 12 }); fx('bits', { x: 210, y: 310, c: kind === 'cat' ? '#F0913F' : C.pap, n: 22, p }); fx('say', { x: 210, y: 180, t: kind === 'cat' ? 'Sorry, cat!' : 'Laundry!', c: C.tom, p, z: 34 }); } }
+    if (m.z >= STAIRS) { m.z = STAIRS; m.dn = Math.round(m.t * 100) / 100; fx('win'); }
+  },
+  tick(S, dt) {
+    const [a, b] = S.p; if (!a || !b || !(a.dn || b.dn)) return; S.w += dt; if (!(a.dn && b.dn) && S.w < 9) return; const f = m => m.dn ? m.dn.toFixed(2) + ' s' : 'on the stairs';
+    finish(S, { win: a.dn && b.dn ? winner(b.dn, a.dn) : a.dn ? 0 : 1, score: [f(a), f(b)], line: 'There were ' + STAIRS + ' steps. The surveyor is baffled.' });
+  },
+  hud: S => { const q = S.p.map(m => m ? Math.floor(m.z / STAIRS * 100) + '%' : ''); return [q[0], q[1], 'To the bottom']; }, hold: 1.6, pads: () => [['left', '◀ Lean'], ['right', 'Lean ▶']],
+  draw(c, S, v) {
+    const p = v.p, m = S.p[p], o = S.p[1 - p]; if (!m) return; const T = stairs(S.sd), K = 408, H = 128, near = 2.4, cam = m.x * .72, z0 = Math.floor(m.z), fr = m.z - z0, k0 = T.bend[z0] || 0;
+    c.fillStyle = '#FFE9C4'; c.fillRect(v.L, v.T, v.R - v.L, H - v.T + 4); for (let i = -2; i < 9; i++) { const x = i * 74 - ((m.z * k0 * 3) % 74); c.fillStyle = '#F9D79B'; c.fillRect(x, v.T, 37, H - v.T + 4); } c.fillStyle = C.wood; c.fillRect(v.L, H, v.R - v.L, v.B - H);
+    // Walk the bend outwards to place every step, then paint from far to near.
+    const N = 58, P = []; let X = 0, dx = 0; for (let i = -1; i <= N; i++) { const d = near + i - fr, k = T.bend[z0 + i] || 0; if (i >= 0) { dx += k * .026; X += dx; } if (d > .9) P[i + 1] = [210 + (X - cam) * K / d, H + 430 / d, K / d, z0 + i]; }
+    const quad = (a, b, w, col) => { c.beginPath(); c.moveTo(a[0] - a[2] * w, a[1]); c.lineTo(a[0] + a[2] * w, a[1]); c.lineTo(b[0] + b[2] * w, b[1] - .6); c.lineTo(b[0] - b[2] * w, b[1] - .6); c.closePath(); c.fillStyle = col; c.fill(); };
+    const things = {}; for (const q of T.ob) if (q[0] > m.z - 1 && q[0] < m.z + N) (things[Math.floor(q[0])] ||= []).push(q); if (o && o.z > m.z + .6 && o.z < m.z + N) (things[Math.floor(o.z)] ||= []).push([o.z, o.x, 'you']);
+    for (let i = N; i > 0; i--) {
+      const a = P[i], b = P[i + 1]; if (!a || !b) continue; const n = a[3], on = n >= STAIRS; quad(a, b, 1.55, n & 1 ? '#B9773D' : '#A86B34'); quad(a, b, 1.13, on ? (n & 1 ? '#fff' : C.ink) : C.pap); if (!on) quad(a, b, 1.04, (n >> 1) & 1 ? '#C9506B' : C.rose); if (a[2] > 26) line(c, a[0] - a[2] * 1.55, a[1], a[0] + a[2] * 1.55, a[1], '#2a153322', Math.min(4, a[2] * .02));
+      if (n % 5 === 0) for (const s of [-1, 1]) { const x = a[0] + s * a[2] * 1.6, h = a[2] * .85; line(c, x, a[1], x, a[1] - h, '#7A4A20', Math.max(1, a[2] * .07)); circ(c, x, a[1] - h, a[2] * .07, C.sun); }
+      for (const [, x, kind] of things[n] || []) { const s = a[2] / 100, X1 = a[0] + x * a[2], Y = a[1]; if (kind === 'soap') { oval(c, X1, Y - 3 * s, 25 * s, 8 * s, '#ffffffb0'); box(c, X1 - 15 * s, Y - 17 * s, 30 * s, 15 * s, 6 * s, C.mint, C.teal, 2.5 * s); circ(c, X1 + 15 * s, Y - 20 * s, 5 * s, '#ffffffc0'); circ(c, X1 - 12 * s, Y - 25 * s, 4 * s, '#ffffffc0'); } else if (kind === 'basket') { circ(c, X1 - 9 * s, Y - 36 * s, 11 * s, C.pink); circ(c, X1 + 9 * s, Y - 38 * s, 13 * s, C.sky); box(c, X1 - 25 * s, Y - 36 * s, 50 * s, 36 * s, [3 * s, 3 * s, 10 * s, 10 * s], C.pap, C.ink, 3 * s); for (const j of [-12, 0, 12]) line(c, X1 + j * s, Y - 28 * s, X1 + j * s, Y - 8 * s, C.wood, 3 * s); } else if (kind === 'cat') cat(c, X1, Y - 15 * s, 24 * s, 0, 0, a[2] < 90); else { box(c, X1 - 30 * s, Y - 16 * s, 60 * s, 16 * s, 6 * s, '#fff', C.ink, 2 * s); cushion(c, X1, Y - 34 * s, 22 * s, 1 - p, { mood: 'joy' }); } }
+    }
+    const x = 210 + (m.x - cam) * K / near, y = 322 + (m.bo > 0 ? Math.sin(v.t * 40) * 3 - 8 : Math.sin(m.z * 3.1) * 2), tuck = m.l && m.r, w = m.ow > 0 ? Math.sin(v.t * 30) * .25 : 0;
+    c.save(); c.translate(x, y); c.rotate((m.s || 0) * .16 + w); oval(c, 0, 34, 70, 10, '#2a153340'); box(c, -62, 2, 124, 32, 13, '#fff', C.ink, 4); for (let i = -2; i < 3; i++) box(c, i * 24 - 4, 5, 8, 26, 2, PL[p]); cushion(c, 0, tuck ? -8 : -18, 33, p, { mood: m.ow > 0 ? 'wow' : m.dn || m.bo > 0 ? 'joy' : tuck ? 'push' : 'ok', lx: m.s || 0, ly: -.4, sq: tuck ? .2 : 0 }); c.restore();
+    if (m.bo > 0 && !CALM) for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + v.t, r = 150 + (v.t * 400 + i * 40) % 90; line(c, 210 + Math.cos(a) * r, 230 + Math.sin(a) * r, 210 + Math.cos(a) * (r + 40), 230 + Math.sin(a) * (r + 40), '#ffffffb0', 5); }
+    box(c, 24, 14, 250, 12, 6, '#2a153340'); for (const q of [1 - p, p]) if (S.p[q]) circ(c, 30 + 238 * S.p[q].z / STAIRS, 20, 10, PC[q], '#fff', 3); if (k0 && Math.abs(k0) > .5) txt(c, k0 > 0 ? '▶' : '◀', k0 > 0 ? 385 : 35, 200, 34, C.tom, { out: '#fff' });
+    if (m.dn) { txt(c, m.dn.toFixed(2) + ' s', 210, 150, 60, C.ink, { out: C.pap }); if (!o?.dn) txt(c, nm(1 - p) + ' is still falling', 210, 200, 20, C.ink, { out: C.pap }); }
+  }
+});
+
+/* ---------------- Laundry Dive ---------------- */
+const LEDGES = [['Off the wardrobe', 1.8], ['Out of the loft', 2.2], ['From the roof', 2.7]], FLIPV = [0, 1.1, 2.4, 3.4, 4.2, 4.7, 5];
+game({
+  id: 'dive', isNew: 1, name: 'Laundry Dive', cat: 'olympic', kind: 'vs', mins: 2, auth: 'own', lay: 'split', ctl: 'act', vw: 420, vh: 400, bg: '#9CCBF2',
+  line: 'High diving into a basket of clean towels.',
+  how: ['Tap to jump when the bounce is at its highest.', 'In the air, hold to tuck and spin. Let go to stretch out and slow down.', 'More flips score more, but only if you land straight: feet first or head first. Sideways is a flop. Three dives.'],
+  art: '<rect width="120" height="90" fill="#9CCBF2"/><path d="M0 14h34v8H0z" fill="#A86B34"/><path d="M0 22h12v68H0z" fill="#C98A4B"/><path d="M34 12C74-2 92 24 86 50" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 8" stroke-linecap="round"/><g transform="translate(66 22) rotate(130)"><path d="M-6 12v13M6 12v13" stroke="#2A1533" stroke-width="5" stroke-linecap="round"/><circle r="15" fill="#E63B2E"/><circle cx="-5" cy="-3" r="3.500" fill="#fff"/><circle cx="6" cy="-3" r="3.500" fill="#fff"/><circle cx="-5" cy="-3" r="1.800" fill="#2A1533"/><circle cx="6" cy="-3" r="1.800" fill="#2A1533"/></g><circle cx="76" cy="66" r="11" fill="#FF9FB2"/><circle cx="96" cy="65" r="12" fill="#FFF8E7"/><path d="M58 66h56l-6 24H64z" fill="#C98A4B"/><path d="M61 74h50M63 82h46" stroke="#A86B34" stroke-width="3"/><g fill="#FFF8E7" stroke="#2A1533" stroke-width="2"><rect x="18" y="56" width="16" height="20" rx="3"/><rect x="37" y="56" width="16" height="20" rx="3"/></g><path d="M23 70v-9h6l-3 9M42 61h6v9h-6z" stroke="#2A1533" stroke-width="2" fill="none"/>',
+  init(S) { S.sd = S.seed; S.p = [0, 1].map(() => ({ n: 0, tot: 0, ...this.top() })); }, top: () => ({ ph: 0, t: 0, a: 0, w: 0, h: 0, up: 0, T: 2, js: 0, f: 0 }),
+  judge(S, m) { const e = Math.abs(m.a / Math.PI - Math.round(m.a / Math.PI)) * Math.PI, n = Math.round(m.a / Math.PI), flop = e > .85, entry = 5 * clamp(1 - (e - .1) / .75, 0, 1), q = (FLIPV[Math.min(6, n)] || 0) * (flop ? .3 : 1) + entry, o = { seed: S.sd + m.n * 77 }; m.f = n; m.e = flop ? 2 : e < .22 ? 0 : 1; m.js = [0, 1, 2].map(() => clamp(Math.round((q + rr(o, -.4, .4)) * 2) / 2, 0, 10)); m.tot = Math.round((m.tot + m.js[0] + m.js[1] + m.js[2]) * 10) / 10; },
+  input(S, p, b, dn) { const m = S.p[p]; if (m.n > 2) return; if (m.ph === 0) { if (dn) { m.up = .5 - Math.cos(m.t * 4.4) / 2; m.T = LEDGES[m.n][1] * (.86 + .18 * m.up); m.ph = 1; m.t = 0; m.h = 0; fx('boing'); if (m.up > .9) fx('say', { x: 210, y: 110, t: 'Huge bounce!', p }); } } else if (m.ph === 1) m.h = dn ? 1 : 0; },
+  step(S, p, dt) {
+    const m = S.p[p]; if (m.n > 2) return; m.t += dt; if (m.ph === 0) { if (m.t > 9) this.input(S, p, 'act', 1); return; }
+    if (m.ph === 1) { m.w = lerp(m.w, m.h ? 9.6 : 1.7, m.h ? .16 : .24); m.a += m.w * dt; if (m.t >= m.T) { m.t = 0; m.ph = 2; this.judge(S, m); fx('thud'); fx(m.e === 2 ? 'bad' : m.e ? 'good' : 'best'); fx('shake', { v: m.e === 2 ? 16 : 6 }); fx('bits', { x: 210, y: 300, c: C.pink, n: 14, p }); fx('bits', { x: 210, y: 300, c: '#fff', n: m.e === 2 ? 26 : 8, p, v: 240 }); } return; }
+    if (m.t > 2.6) { const n = m.n + 1, tot = m.tot; Object.assign(m, this.top(), { n, tot }); }
+  },
+  tick(S) { const [a, b] = S.p; if (a?.n > 2 && b?.n > 2) finish(S, { win: winner(a.tot, b.tot), score: [a.tot.toFixed(1), b.tot.toFixed(1)], line: 'Out of 90. All of it will need washing again.' }); },
+  hud: S => [S.p[0]?.tot.toFixed(1) ?? 0, S.p[1]?.tot.toFixed(1) ?? 0, 'Three dives'], pads: (S, p) => [['act', S.p[p]?.ph === 1 ? 'Hold to spin' : 'Jump']],
+  body(c, x, y, a, p, tuck, mood) { c.save(); c.translate(x, y); c.rotate(a); if (!tuck) { for (const s of [-1, 1]) { line(c, s * 11, 24, s * 11, 50, C.ink, 8); oval(c, s * 11, 53, 9, 6, PC[p]); line(c, s * 26, -6, s * 38, -30, C.ink, 7); } } else for (const s of [-1, 1]) line(c, s * 14, 26, s * 24, 14, C.ink, 8); cushion(c, 0, 0, tuck ? 28 : 31, p, { mood, sq: tuck ? .06 : -.1 }); c.restore(); },
+  draw(c, S, v) {
+    const p = v.p, m = S.p[p], o = S.p[1 - p]; if (!m) return; const n = Math.min(2, m.n), H = [430, 640, 900][n], u = m.ph === 1 ? m.t / m.T : m.ph === 2 ? 1 : 0, y = H * (1.28 * u * u - .28 * u) - (m.ph === 1 ? Math.sin(u * Math.PI) * 26 * m.up : 0), cam = m.n > 2 ? 0 : clamp(y - 130, -60, H - 178), Y = q => 130 + q - cam;
+    const g = Y(H + 44); c.fillStyle = [C.sky, '#A9B8F0', '#FFC9A3'][n]; c.fillRect(v.L, v.T, v.R - v.L, v.B - v.T); for (let i = 0; i < 9; i++) { const q = ((i * 173 - cam * .35) % 520 + 520) % 520 - 60; oval(c, (i * 131) % 460 - 10, q, 40, 13, '#ffffff80'); oval(c, (i * 131) % 460 + 14, q - 9, 24, 13, '#ffffff80'); }
+    if (m.n > 2) { txt(c, m.tot.toFixed(1), 210, 160, 78, C.ink, { out: C.pap }); if (o?.n < 3) txt(c, 'Waiting for ' + nm(1 - p), 210, 222, 20, C.ink); cushion(c, 210, 300, 42, p, { mood: 'joy' }); return; }
+    c.fillStyle = [C.wood, '#E8A05C', '#C9506B'][n]; c.fillRect(v.L, Y(44), 74 - v.L, H + 400); c.fillStyle = '#2a153322'; for (let i = 0; i < H / 90; i++) { if (n === 0) c.fillRect(v.L, Y(110 + i * 150), 74 - v.L, 5); else box(c, v.L + 14, Y(80 + i * 110), 40 - v.L * .4, 56, 6, '#FFE9A8', C.ink, 3); }
+    const b = m.ph === 0 ? Math.cos(m.t * 4.4) : 0; c.beginPath(); c.moveTo(v.L, Y(38)); c.quadraticCurveTo(120, Y(38), 178, Y(40 + (m.ph === 0 ? b * 9 : 0))); c.strokeStyle = C.wood2; c.lineWidth = 11; c.lineCap = 'round'; c.stroke();
+    c.fillStyle = C.teal; c.fillRect(v.L, g + 34, v.R - v.L, 500); for (const [a, r, k] of [[-44, 26, C.pink], [-14, 31, '#fff'], [20, 28, C.sun], [48, 24, C.lil]]) circ(c, 210 + a, g - 14 + (m.ph === 2 ? Math.sin(m.t * 18) * Math.max(0, .5 - m.t) * 16 : 0), r, k); if (m.ph === 2) this.body(c, 210, g - 34 + (m.e === 2 ? 4 : 0), m.a, p, 0, m.e === 2 ? 'sad' : 'joy'); poly(c, [[124, g - 14], [296, g - 14], [280, g + 62], [140, g + 62]], C.wood); for (const q of [4, 22, 40]) line(c, 128 + q * .2, g + q, 292 - q * .2, g + q, C.wood2, 4);
+    if (m.ph === 0) { const j = .5 - Math.cos(m.t * 4.4) / 2; this.body(c, 160, Y(-16 - j * 46), 0, p, 0, 'ok'); box(c, 300, 130, 26, 180, 13, '#2a153326'); box(c, 300, 130, 26, 30, [13, 13, 0, 0], '#4E8A1E'); circ(c, 313, 296 - j * 152, 17, PC[p], '#fff', 4); txt(c, LEDGES[n][0], 40, 62, 25, C.ink, { a: 'left', out: C.pap }); txt(c, 'Dive ' + (n + 1) + ' of 3', 40, 34, 17, C.ink, { a: 'left', out: C.pap }); }
+    if (m.ph === 1) { const X = lerp(160, 210, Math.min(1, u * 1.5)); c.setLineDash([6, 10]); line(c, X, Y(y) - 74, X, Y(y) + 74, '#ffffffa0', 3); c.setLineDash([]); if (m.w > 5 && !CALM) for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(X, Y(y), 46 + i * 7, m.a + i * 2.1, m.a + i * 2.1 + 1); c.strokeStyle = '#ffffffa0'; c.lineWidth = 4; c.stroke(); } this.body(c, X, Y(y), m.a, p, m.h, m.h ? 'push' : 'wow'); const f = Math.floor(m.a / Math.PI + .5); if (f) txt(c, f / 2 + (f === 2 ? ' flip' : ' flips'), 330, 200, 24, C.ink, { out: C.pap }); const left = clamp(1 - u, 0, 1); box(c, 388, 90, 14, 240, 7, '#2a153326'); box(c, 388, 90 + 240 * (1 - left), 14, 240 * left, 7, left < .3 ? C.tom : C.pap); }
+    if (m.ph === 2) { txt(c, m.e === 2 ? 'Belly flop!' : (m.f ? m.f / 2 + (m.f === 2 ? ' flip' : ' flips') + (m.e ? ', bit wonky' : ', perfect') : 'Just fell, really'), 200, 58, 28, C.ink, { out: C.pap }); m.js.forEach((j, i) => { if (m.t < .5 + i * .3) return; const x = 110 + i * 100; line(c, x, 170, x, 210, C.wood2, 8); box(c, x - 38, 96, 76, 78, 12, '#fff', C.ink, 4); txt(c, j, x, 137, 36, j > 7.9 ? C.teal : j < 4 ? C.tom : C.ink); }); }
+  }
+});

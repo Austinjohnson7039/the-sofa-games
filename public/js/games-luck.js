@@ -95,3 +95,48 @@ game({
   },
   sock(c, x, y, p, r) { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(-9, -19); c.lineTo(8, -19); c.lineTo(8, 2); c.lineTo(20, 9); c.quadraticCurveTo(24, 21, 11, 20); c.quadraticCurveTo(-5, 17, -9, 5); c.closePath(); c.fillStyle = PC[p]; c.fill(); c.strokeStyle = PD[p]; c.lineWidth = 2.5; c.stroke(); line(c, -7, -14, 6, -14, '#fff', 4); line(c, -7, -6, 6, -6, '#fff', 3); c.restore(); }
 });
+
+
+/* ---------------- Going, Going, Gran ---------------- */
+const JUNK = [['Mug from a duke’s dentist', 'Mug with a cat’s face', 'Mug that says Kevin'], ['Haunted reading lamp', 'Lamp from a sunk ship', 'Lamp, slightly on fire'], ['Cactus named Philip', 'Award-winning cactus', 'Suspiciously warm cactus'], ['Clock that runs backwards', 'Clock from platform nine', 'Clock with opinions'], ['Books, all volume two', 'Signed cookbooks', 'Diaries of a milkman'], ['Goldfish with a degree', 'Psychic goldfish', 'Fish, possibly asleep'], ['Bear with a glass eye', 'Bear who has seen things', 'Retired circus bear'], ['Vase, one careful owner', 'Vase from a museum bin', 'Vase with a secret'], ['Radio stuck on polka', 'Spy radio', 'Radio that whispers'], ['Candle that smells of Tuesday', 'Royal bath candle', 'Candle, barely chewed'], ['Duck of destiny', 'Solid butter duck', 'Duck with a passport'], ['Kettle that sings opera', 'Explorer’s kettle', 'Kettle, angry']];
+const FALL = 8.5;
+game({
+  id: 'auction', isNew: 1, name: 'Going, Going, Gran', cat: 'luck', kind: 'vs', mins: 3, auth: 'host', lay: 'arena', ctl: 'act', vw: 560, vh: 560, bg: '#C9506B',
+  line: 'An auction where the price only falls, and the experts are your relatives.',
+  how: ['Gran remembers old prices, so she always guesses too low. Uncle Ken is selling, so he always guesses too high.', 'The price drops until somebody taps. First tap buys it. You pocket the difference, or lose it.', 'If it smells of glue, there is an even chance it is a worthless fake. Eight lots.'],
+  art: '<rect width="120" height="90" fill="#C9B3F5"/><path d="M36 84h48l-6-22H42z" fill="#A86B34"/><path d="M34 58h52v7H34z" fill="#C98A4B"/><ellipse cx="62" cy="46" rx="19" ry="11" fill="#FFC22E"/><circle cx="49" cy="29" r="10" fill="#FFC22E"/><path d="M40 28l-10 4 10 3z" fill="#F59A12"/><circle cx="47" cy="27" r="2" fill="#2A1533"/><g transform="rotate(24 96 36)"><rect x="84" y="20" width="26" height="15" rx="4" fill="#5B2B22"/><rect x="94" y="35" width="6" height="30" rx="3" fill="#A86B34"/></g><circle cx="16" cy="20" r="13" fill="#F6D2B8"/><circle cx="16" cy="6" r="6" fill="#fff"/><path d="M3 18a13 13 0 0 1 26 0q-13-9-26 0z" fill="#fff"/><g fill="none" stroke="#2A1533" stroke-width="2"><circle cx="11" cy="21" r="4"/><circle cx="21" cy="21" r="4"/></g><path d="M12 28q4 2 8 0" stroke="#2A1533" stroke-width="2" fill="none"/><path d="M12 50v26M6 70l6 9 6-9" stroke="#E63B2E" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  init(S) { const g = shuffle(S, [1, 1, 1, 0, 0, 0, 0, 0]); S.q = shuffle(S, JUNK.map((_, i) => i)).slice(0, 8).map((k, i) => { const v = ri(S, 14, 96); return { k, c: ri(S, 0, 5), n: pick(S, JUNK[k]), v, lo: Math.max(2, Math.round(v * rr(S, .4, .93))), hi: Math.round(v * rr(S, 1.08, 1.75)) + 1, g: g[i], f: g[i] && rnd(S) < .5 ? 1 : 0 }; }); S.i = 0; S.m = [0, 0]; this.lot(S); },
+  lot(S) { S.ph = 0; S.t = 2.8; S.bz = 0; S.gr = 0; S.top = Math.round(S.q[S.i].hi * 1.12) + 4; S.pr = S.top; S.res = 0; },
+  sample: S => Math.ceil(S.pr),
+  input(S, p, b, dn, x) { if (!dn || S.ph !== 1) return; const now = Math.ceil(S.pr), pr = clamp(Math.round(x ?? now) || now, now, now + 16); if (!S.bz) { S.bz = [p, pr]; S.gr = online() ? .26 : 0; fx('buzz'); } else if (S.bz[0] !== p && pr > S.bz[1]) S.bz = [p, pr]; },
+  tick(S, dt) {
+    const q = S.q[S.i]; if (S.ph === 0) { S.t -= dt; if (S.t <= 0) { S.ph = 1; fx('go'); } return; }
+    if (S.ph === 1) {
+      if (S.bz) { S.gr -= dt; if (S.gr > 0) return; const [p, pr] = S.bz, w = q.f ? 0 : q.v; S.m = S.m.map((a, i) => i === p ? a + w - pr : a); S.res = [p, pr, w - pr]; S.ph = 2; S.t = 3.6; fx(w > pr ? 'coin' : 'bad'); if (w > pr + 20) fx('bits', { x: 280, y: 250, c: C.sun, n: 30, v: 280 }); if (w < pr) fx('shake', { v: 10 }); return; }
+      const o = Math.ceil(S.pr / 5); S.pr -= S.top / FALL * dt; if (Math.ceil(S.pr / 5) !== o) fx('tick'); if (S.pr <= 0) { S.pr = 0; S.ph = 2; S.t = 2.8; fx('bad'); } return;
+    }
+    S.t -= dt; if (S.t <= 0) { if (S.i === 7) return finish(S, { win: winner(...S.m), score: S.m.map(this.gbp), line: 'No refunds. Gran has already spent it.' }); S.i++; this.lot(S); }
+  },
+  gbp: n => (n < 0 ? '−£' : '£') + Math.abs(n), hud(S) { return [this.gbp(S.m[0]), this.gbp(S.m[1]), 'Lot ' + (S.i + 1) + ' of 8']; }, hold: .6, pads: () => [['act', 'Mine!']],
+  draw(c, S, v) {
+    const q = S.q[S.i]; for (let i = Math.floor(v.L / 56); i < v.R / 56; i++) if (i & 1) { c.fillStyle = '#BC4460'; c.fillRect(i * 56, v.T, 56, 400 - v.T); } c.fillStyle = C.wood2; c.fillRect(v.L, 396, v.R - v.L, v.B - 396); c.fillStyle = C.wood; c.fillRect(v.L, 396, v.R - v.L, 12);
+    box(c, 60, 10, 440, 50, 16, C.ink); txt(c, q.n, 280, 37, Math.min(26, 700 / q.n.length), C.sun);
+    poly(c, [[206, 398], [354, 398], [334, 300], [226, 300]], C.wood2); box(c, 200, 288, 160, 18, 6, C.wood); circ(c, 280, 214, 86, '#ffffff26'); const wob = S.ph === 1 ? Math.sin(v.t * 5) * .04 : 0; c.save(); c.translate(280, 288); c.rotate(wob); thing(c, q.k, 0, 0, 2.2, q.c); if (S.ph === 2 && q.f) { line(c, -12, -120, 6, -80, C.ink, 5); line(c, 6, -80, -16, -46, C.ink, 5); line(c, -16, -46, 4, 0, C.ink, 5); } c.restore();
+    if (q.g) { box(c, 196, 72, 168, 34, 12, C.sun); txt(c, 'Smells of glue', 280, 90, 20, C.ink); for (const x of [212, 348]) for (let i = 0; i < 3; i++) circ(c, x + Math.sin(v.t * 3 + i * 2) * 6, 128 + i * 20, 4, '#ffffff70'); }
+    const face = (x, ken) => {
+      circ(c, x, 176, 40, '#F6D2B8');
+      if (ken) { box(c, x - 42, 130, 84, 24, [18, 18, 4, 4], C.teal); box(c, x - 60, 148, 40, 9, 4, C.teal); for (const s of [-1, 1]) oval(c, x + s * 11, 192, 13, 6, '#5B2B22', s * .25); }
+      else { circ(c, x, 126, 17, '#fff'); c.beginPath(); c.arc(x, 168, 42, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(x, 142, x - 42, 166); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(x, 188, 13, .3, Math.PI - .3); c.strokeStyle = C.ink; c.lineWidth = 3; c.stroke(); }
+      for (const s of [-1, 1]) { if (!ken) circ(c, x + s * 15, 172, 11, null, C.ink, 3); circ(c, x + s * 15, 172, 4, C.ink); }
+    };
+    face(88, 0); face(472, 1); for (const [x, t, n] of [[88, 'Gran says', q.lo], [472, 'Uncle Ken says', q.hi]]) { box(c, x - 74, 238, 148, 78, 18, '#fff'); poly(c, [[x - 12, 240], [x + 12, 240], [x, 222]], '#fff'); txt(c, t, x, 259, 16, C.ink, { body: 1 }); txt(c, '£' + n, x, 290, 36, x < 200 ? C.teal : '#C26A00'); }
+    const hot = S.ph === 1; box(c, 176, 330, 208, 108, 24, C.ink, hot ? C.sun : '#5B4168', 6);
+    if (S.ph === 0) { txt(c, 'Price starts at', 280, 358, 17, '#fff', { body: 1 }); txt(c, '£' + S.top, 280, 398, 52, C.sun); }
+    if (hot) { txt(c, '£' + Math.ceil(S.pr), 280, 384, 70, S.pr < q.hi ? C.sun : '#fff'); c.fillStyle = C.sun; c.fillRect(194, 422, 172 * clamp(S.pr / S.top, 0, 1), 6); }
+    if (S.ph === 2) { if (S.res) { txt(c, q.f ? 'Fake. Worth nothing' : 'Really worth £' + q.v, 280, 358, 19, '#fff'); txt(c, (S.res[2] > 0 ? '+' : '') + this.gbp(S.res[2]), 280, 398, 52, S.res[2] >= 0 ? C.mint : '#FF8A78'); } else { txt(c, 'Nobody wanted it', 280, 362, 20, '#fff'); txt(c, q.f ? 'It was a fake' : 'Worth £' + q.v, 280, 398, 30, C.sun); } }
+    [0, 1].forEach(p => {
+      const x = p ? 450 : 110, w = S.ph === 2 && S.res && S.res[0] === p, up = S.bz && S.bz[0] === p; cushion(c, x, 462, 42, p, { mood: w ? (S.res[2] >= 0 ? 'joy' : 'sad') : hot ? 'push' : 'ok', lx: p ? -1 : 1, ly: -.6 });
+      if (up) { line(c, x + 38, 470, x + 50, 420, C.wood, 7); circ(c, x + 52, 398, 25, PC[p], '#fff', 4); txt(c, '£' + S.bz[1], x + 52, 399, 17, '#fff'); } box(c, x - 74, 512, 148, 38, 13, PC[p]); txt(c, nm(p) + ' ' + this.gbp(S.m[p]), x, 532, Math.min(19, 230 / (nm(p).length + 4)), '#fff');
+    });
+  }
+});

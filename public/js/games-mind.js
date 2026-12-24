@@ -77,3 +77,85 @@ game({
     for (const s of $$('.thermo i span', el)) { const l = parseFloat(s.parentElement.style.left); if (l < 28) { s.style.left = '-4px'; s.style.transform = 'none'; } if (l > 72) { s.style.left = 'auto'; s.style.right = '-4px'; s.style.transform = 'none'; } }
   }
 });
+
+
+/* ---------------- Spin Cycle ---------------- */
+const DN = 6, drumAt = (x, y) => y * DN + x;
+function drumTurn(g, d) { return g.map((_, i) => { const x = i % DN, y = i / DN | 0; return d > 0 ? g[drumAt(y, DN - 1 - x)] : g[drumAt(DN - 1 - y, x)]; }); }
+function drumFall(g) { const o = Array(DN * DN).fill(0), f = Array(DN * DN).fill(0); for (let x = 0; x < DN; x++) { let y = DN - 1; for (let q = DN - 1; q >= 0; q--) if (g[drumAt(x, q)]) { o[drumAt(x, y)] = g[drumAt(x, q)]; f[drumAt(x, y)] = y - q; y--; } } return [o, f]; }
+function drumLines(g, k) { const s = new Set(); for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const l = [0, 1, 2, 3].map(i => [x + a * i, y + b * i]); if (l.every(([X, Y]) => X >= 0 && Y >= 0 && X < DN && Y < DN && g[drumAt(X, Y)] === k)) l.forEach(([X, Y]) => s.add(drumAt(X, Y))); } return [...s]; }
+game({
+  id: 'spin', isNew: 1, name: 'Spin Cycle', cat: 'mind', kind: 'vs', mins: 3, auth: 'host', lay: 'arena', ctl: 'lr', vw: 560, vh: 620, bg: '#9CCBF2',
+  line: 'Four in a row, inside a washing machine you are allowed to turn.',
+  how: ['Take turns dropping a sock ball into the drum. Four in a row wins the round.', 'Or spend your turn spinning the drum a quarter turn. Everything tumbles to the new bottom.', 'You each get two spins a round. If a spin lines up both of you, you both score. First to 2.'],
+  art: '<rect width="120" height="90" fill="#9ADBC5"/><rect x="18" y="2" width="84" height="88" rx="8" fill="#FFF8E7"/><circle cx="60" cy="50" r="35" fill="#2A1533"/><circle cx="60" cy="50" r="29" fill="#9CCBF2"/><g transform="rotate(14 60 50)"><g fill="#E63B2E"><circle cx="48" cy="62" r="6"/><circle cx="61" cy="62" r="6"/><circle cx="61" cy="49" r="6"/><circle cx="48" cy="36" r="6"/></g><g fill="#2A4BD8"><circle cx="74" cy="62" r="6"/><circle cx="48" cy="49" r="6"/><circle cx="74" cy="49" r="6"/></g></g><path d="M92 30a38 38 0 0 1 2 38" fill="none" stroke="#FFC22E" stroke-width="5" stroke-linecap="round"/><path d="M100 62l-8 12-6-12z" fill="#FFC22E"/><circle cx="28" cy="11" r="4" fill="#E63B2E"/><rect x="38" y="7" width="26" height="8" rx="3" fill="#2A1533"/>',
+  init(S) { S.sc = [0, 0]; S.r = 0; this.fresh(S); },
+  fresh(S) { S.g = Array(36).fill(0); S.sp = [2, 2]; S.turn = (S.first + S.r) & 1; S.mv = S.turn; S.cur = 2; S.an = 0; S.stop = 0; S.win = []; S.msg = ''; },
+  input(S, p, b, dn, x) {
+    if (!dn || p !== S.turn || S.an || S.stop > 0) return; if (b === 'left') S.cur = Math.max(-1, S.cur - 1); if (b === 'right') S.cur = Math.min(6, S.cur + 1);
+    if (b === 'col' && x >= -1 && x <= 6) { if (x === S.cur) return this.go(S, p); S.cur = x | 0; } if (b === 'act') return this.go(S, p); fx('tick');
+  },
+  go(S, p) {
+    const x = S.cur; if (x < 0 || x > 5) { if (!S.sp[p]) { fx('bad'); fx('say', { x: 280, y: 330, t: 'No spins left' }); return; } S.sp[p]--; S.an = { k: 's', d: x < 0 ? -1 : 1, t: 0 }; S.mv = p; fx('whoosh'); return; }
+    let y = -1; while (y < 5 && !S.g[drumAt(x, y + 1)]) y++; if (y < 0) { fx('bad'); return; } S.g[drumAt(x, y)] = p + 1; S.an = { k: 'd', i: drumAt(x, y), t: 0 }; S.mv = p; fx('tap');
+  },
+  point(S, p, x, y, e) { if (e !== 'down' || p !== S.turn) return; tell(p, 'col', y > 540 || x < 62 || x > 498 ? (x < 280 ? -1 : 6) : clamp(Math.floor((x - 106) / 58), 0, 5)); },
+  tick(S, dt) {
+    if (S.stop > 0) { S.stop -= dt; if (S.stop <= 0) { if (Math.max(...S.sc) > 1) return finish(S, { win: winner(...S.sc), score: S.sc, line: 'One sock ball is still missing.' }); S.r++; this.fresh(S); } return; }
+    const a = S.an; if (!a) return; a.t += dt;
+    if (a.k === 'd' && a.t > .12 + .06 * (a.i / 6 | 0)) { fx('thud'); this.check(S); }
+    else if (a.k === 's' && a.t > .6) { const [g, f] = drumFall(drumTurn(S.g, a.d)); S.g = g; S.an = { k: 'f', t: 0, f: f.join('') }; }
+    else if (a.k === 'f' && a.t > .42) { fx('thud'); fx('shake', { v: 6 }); this.check(S); }
+  },
+  check(S) {
+    S.an = 0; const w = [1, 2].map(k => drumLines(S.g, k)); if (w[0].length || w[1].length) { S.win = [...w[0], ...w[1]]; if (w[0].length) S.sc[0]++; if (w[1].length) S.sc[1]++; S.msg = w[0].length && w[1].length ? 'A point each!' : nm(w[0].length ? 0 : 1) + ' has four'; S.turn = null; S.stop = 2.6; fx('best'); return; }
+    if (S.g.every(Boolean)) { S.sc[0]++; S.sc[1]++; S.msg = 'Full load. A point each'; S.turn = null; S.stop = 2.4; fx('good'); return; } S.turn = 1 - S.mv; if (S.cur < 0 || S.cur > 5) S.cur = 2;
+  },
+  hud: S => [S.sc[0], S.sc[1], S.turn == null ? '' : nm(S.turn) + ' to move'], pads: S => [['left', '◀'], ['act', S.cur < 0 || S.cur > 5 ? 'Spin' : 'Drop', 1], ['right', '▶']],
+  ball(c, x, y, r, k, hot, t) { const s = hot ? 1 + Math.sin(t * 9) * .07 : 1; c.save(); c.translate(x, y); c.scale(s, s); circ(c, 0, 2, r, PD[k]); circ(c, 0, 0, r, PC[k]); c.beginPath(); c.arc(-r * .2, r * .3, r * .75, -2.4, -.5); c.strokeStyle = PL[k]; c.lineWidth = r * .2; c.lineCap = 'round'; c.stroke(); if (k) circ(c, r * .3, r * .3, r * .22, PL[k]); else line(c, r * .05, r * .5, r * .5, r * .15, PL[k], r * .2); if (hot) circ(c, 0, 0, r + 3, null, C.sun, 6); c.restore(); },
+  draw(c, S, v) {
+    for (let i = Math.floor(v.L / 70); i < v.R / 70; i++) for (let j = Math.floor(v.T / 70); j < v.B / 70; j++) if ((i + j) & 1) { c.fillStyle = '#8FC0E8'; c.fillRect(i * 70, j * 70, 70, 70); }
+    box(c, 8, 4, 544, 604, 30, '#D9CDB4'); box(c, 8, 0, 544, 600, 30, C.pap); const a = S.an, cx = 280, cy = 318, col = S.turn != null ? PC[S.turn] : C.ink; circ(c, cx, cy, 262, C.ink); circ(c, cx, cy, 250, '#5B4168');
+    c.save(); c.translate(cx, cy); if (a && a.k === 's') { const u = clamp(a.t / .6, 0, 1), e = u * u * (3 - 2 * u); c.rotate(a.d * e * Math.PI / 2); } box(c, -182, -182, 364, 364, 22, '#BFE3FA'); for (let i = 0; i < 36; i++) circ(c, (i % 6 - 2.5) * 58, ((i / 6 | 0) - 2.5) * 58, 23, '#A3CFEC');
+    S.g.forEach((k, i) => { if (!k) return; let y = (i / 6 | 0); if (a && a.k === 'd' && a.i === i) y = Math.min(y, -1 + a.t * a.t * 34 + a.t * 9); if (a && a.k === 'f') y -= Math.max(0, +a.f[i] - a.t * a.t * 60); this.ball(c, (i % 6 - 2.5) * 58, (y - 2.5) * 58, 23, k - 1, S.win.includes(i), v.t); }); c.restore();
+    for (let i = 0; i < 5; i++) { const q = i * TAU / 5 + .3; circ(c, cx + Math.cos(q) * 256, cy + Math.sin(q) * 256, 5, '#93A1BA'); }
+    if (S.turn != null && !a) { if (S.cur >= 0 && S.cur < 6) { c.fillStyle = col + '30'; c.fillRect(106 + S.cur * 58, 136, 58, 364); this.ball(c, 135 + S.cur * 58, 100 + Math.sin(v.t * 6) * 5, 23, S.turn, 0, 0); } }
+    for (const s of [-1, 1]) { const x = cx + s * 226, on = S.turn != null && !a && S.cur === (s < 0 ? -1 : 6), n = S.sp[S.turn ?? S.mv], X = s < 0 ? 58 : 502; box(c, X - 46, 528, 92, 62, 18, on ? col : n ? C.ink : '#2a153340'); txt(c, s < 0 ? '↺' : '↻', X - 18, 559, 34, on ? '#fff' : C.sun); txt(c, 'Spin', X + 20, 559, 17, '#fff'); }
+    [0, 1].forEach(p => { for (let i = 0; i < 2; i++) { const x = p ? 526 - i * 26 : 34 + i * 26; circ(c, x, 32, 10, i < S.sp[p] ? PC[p] : '#2a153322'); } txt(c, 'spins', p ? 512 : 48, 56, 13, C.ink, { body: 1 }); });
+    if (S.msg) { box(c, 112, 526, 336, 66, 22, C.sun, C.ink, 5); txt(c, S.msg, 280, 560, 28, C.ink); }
+  }
+});
+
+/* ---------------- Who Moved That? ---------------- */
+const MOVED = { swap: 'Two things swapped places', tint: 'One thing changed colour', swop: 'One thing is a different thing', over: 'One thing is upside down' };
+game({
+  id: 'moved', isNew: 1, name: 'Who Moved That?', cat: 'mind', kind: 'vs', mins: 2, auth: 'own', lay: 'split', ctl: 'lrud', touch: 'the picture', vw: 420, vh: 400, bg: '#C9B3F5', fixed: ['q'],
+  line: 'The lights go out for a second. Something on the shelves is not as it was.',
+  how: ['Memorise the shelves before the lights go out.', 'When they come back, one thing has changed. Tap it before your partner does.', 'Faster is worth more. A wrong tap costs 20 points and a short sulk. Six rounds.'],
+  art: '<rect width="120" height="90" fill="#9ADBC5"/><path d="M10 40h100v7H10zM10 80h100v7H10z" fill="#A86B34"/><rect x="18" y="20" width="18" height="20" rx="4" fill="#E63B2E"/><path d="M36 25q9 1 7 8-2 4-7 3" fill="none" stroke="#E63B2E" stroke-width="4"/><circle cx="62" cy="26" r="13" fill="#FFC22E"/><circle cx="62" cy="26" r="9" fill="#fff"/><path d="M62 26v-6M62 26l5 2" stroke="#2A1533" stroke-width="2.500"/><path d="M86 12h16l7 18H79z" fill="#2A4BD8"/><path d="M94 30v10" stroke="#A86B34" stroke-width="4"/><rect x="16" y="68" width="30" height="12" fill="#2A4BD8"/><rect x="20" y="58" width="25" height="10" fill="#fff"/><g transform="rotate(180 68 68)"><path d="M56 56h24l-4 24H60z" fill="#E8708A"/></g><path d="M99 80q-16-10-7-26h14q9 16-7 26z" fill="#2F8F83"/><circle cx="68" cy="67" r="17" fill="none" stroke="#2A1533" stroke-width="4" stroke-dasharray="6 5"/>',
+  init(S) {
+    const o = { seed: S.seed }, kinds = shuffle(o, Object.keys(MOVED)); S.q = Array.from({ length: 6 }, (_, r) => {
+      const pool = shuffle(o, Array.from({ length: THINGS }, (_, i) => i)), used = pool.slice(0, 9), a = shuffle(o, [...used.map(k => [k, ri(o, 0, 5), 0])]);
+      // Three kinds appear twice in different colours, and three stay off the shelf, so a newcomer is never obvious.
+      for (const k of used.slice(0, 3)) a.push([k, (a.find(x => x[0] === k)[1] + ri(o, 1, 5)) % 6, 0]); const mix = shuffle(o, a); a.splice(0, 12, ...mix); const b = a.map(x => x.slice()), t = kinds[r % 4], i = ri(o, 0, 11); let h = [i];
+      if (t === 'swap') { let j; do j = ri(o, 0, 11); while (j === i); [b[i], b[j]] = [b[j], b[i]]; h = [i, j]; } if (t === 'tint') b[i][1] = (b[i][1] + ri(o, 1, 5)) % 6; if (t === 'over') b[i][2] = 1;
+      if (t === 'swop') b[i][0] = pick(o, pool.slice(9)); return { a, b, t, h };
+    }); S.r = 0; S.ph = 0; S.w = 0; S.sum = [0, 0]; S.p = [this.me(0), this.me(0)];
+  },
+  me: r => ({ r, t: 0, cur: 5, lk: 0, s: 0, no: 0, ban: 0 }), look: r => [5, 4.5, 4, 3.6, 3.2, 3][r], at: i => [66 + (i % 4) * 96, 146 + (i / 4 | 0) * 98],
+  input(S, p, b, dn, x) {
+    const m = S.p[p]; if (!dn || m.lk || S.ph || m.r !== S.r) return; const go = { left: -1, right: 1, up: -4, down: 4 }[b]; if (go) { m.cur = (m.cur + go + 12) % 12; return; } if (b === 'spot') m.cur = clamp(x | 0, 0, 11); else if (b !== 'act') return;
+    if (m.t < this.look(S.r) + .8 || m.ban > 0) return; const [X, Y] = this.at(m.cur); if (S.q[S.r].h.includes(m.cur)) { m.s = Math.max(20, 100 - Math.floor((m.t - this.look(S.r) - .8) * 7)); m.lk = 1; fx('best'); fx('say', { x: X, y: Y - 60, t: '+' + m.s, p, z: 32 }); } else { m.no++; m.ban = 1.3; fx('bad'); fx('say', { x: X, y: Y - 60, t: 'No, −20', c: C.tom, p }); }
+  },
+  point(S, p, x, y, e) { if (e !== 'down') return; const i = clamp(Math.round((x - 66) / 96), 0, 3) + 4 * clamp(Math.round((y - 118) / 98), 0, 2); tell(p, 'spot', i); },
+  step(S, p, dt) { let m = S.p[p]; if (m.r !== S.r) m = S.p[p] = this.me(S.r); if (m.lk || S.ph) return; const L = this.look(S.r), was = m.t; m.t += dt; m.ban -= dt; if (was < L && m.t >= L) fx('buzz'); if (was < L + .8 && m.t >= L + .8) fx('pop'); if (m.t > L + 13) { m.lk = 1; m.s = 0; fx('bad'); } },
+  tick(S, dt) { const [a, b] = S.p; if (!S.ph) { if (a?.lk && b?.lk && a.r === S.r && b.r === S.r) { S.ph = 1; S.w = 2.4; S.sum = [S.sum[0] + a.s - 20 * a.no, S.sum[1] + b.s - 20 * b.no]; } return; } S.w -= dt; if (S.w > 0) return; if (S.r === 5) return finish(S, { win: winner(...S.sum), score: S.sum, line: 'It was the cat. It is always the cat.' }); S.r++; S.ph = 0; },
+  hud: S => [S.sum[0], S.sum[1], 'Round ' + (S.r + 1) + ' of 6'], hold: .3, pads: () => [],
+  draw(c, S, v) {
+    const p = v.p, m0 = S.p[p]; if (!m0) return; const m = m0.r === S.r ? m0 : this.me(S.r), Q = S.q[S.r], L = this.look(S.r), dark = m.t >= L && m.t < L + .8 && !S.ph, after = m.t >= L + .8 || S.ph; for (let i = Math.floor(v.L / 64); i < v.R / 64; i++) if (i & 1) { c.fillStyle = '#BDA4EF'; c.fillRect(i * 64, v.T, 64, v.B - v.T); }
+    box(c, 12, 72, 396, 306, 14, C.wood2); for (let r = 0; r < 3; r++) { box(c, 22, 82 + r * 98, 376, 86, 6, ['#FFE9C4', '#FFF3DC', '#FFE9C4'][r]); }
+    (after ? Q.b : Q.a).forEach(([k, t, o], i) => { const [x, y] = this.at(i), hit = S.ph && Q.h.includes(i); if (hit) { circ(c, x, y - 32, 42 + Math.sin(v.t * 8) * 2, C.sun, C.ink, 4); } thing(c, k, x, y + 21, 1.12, t, o); if (after && !S.ph && !m.lk && m.cur === i && MOUSE && p === (online() ? App.me : p)) box(c, x - 44, y - 62, 88, 84, 12, null, PC[p], 5); });
+    if (dark) { c.fillStyle = C.ink; c.fillRect(v.L, v.T, v.R - v.L, v.B - v.T); for (const s of [-1, 1]) { circ(c, 210 + s * 26, 210, 15, C.sun); oval(c, 210 + s * 26, 210, 4, 12, C.ink); } return; }
+    const t = S.ph ? MOVED[Q.t] : m.lk ? (m.s ? 'Got it. Waiting for ' + nm(1 - p) : 'Never mind') : after ? (m.ban > 0 ? 'Sulking' : MOVED[Q.t]) : 'Remember all of this'; const w = online() && !v.small ? 290 : 396; box(c, 12, 14, w, 46, 14, after ? PC[p] : C.ink); txt(c, t, 12 + w / 2, 38, Math.min(21, w * 1.75 / t.length), '#fff'); if (!after) { c.fillStyle = C.sun; c.fillRect(24, 53, (w - 24) * (1 - m.t / L), 4); } if (m.ban > 0) { c.globalAlpha = .45; c.fillStyle = C.ink; c.fillRect(12, 72, 396, 306); c.globalAlpha = 1; }
+  }
+});

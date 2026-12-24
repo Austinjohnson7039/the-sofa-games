@@ -72,6 +72,7 @@ function doFx(n, o) {
 const held = new Set();
 const KEYS = { KeyA: [0, 'left'], KeyD: [0, 'right'], KeyW: [0, 'up'], KeyS: [0, 'down'], Space: [0, 'act'], KeyF: [0, 'act'], ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], ArrowUp: [1, 'up'], ArrowDown: [1, 'down'], Enter: [1, 'act'], Slash: [1, 'act'], KeyL: [1, 'act'] };
 const mapKey = (ctl, b) => ctl === 'act' ? 'act' : ctl === 'lr' ? (b === 'left' || b === 'right' ? b : 'act') : ctl === 'two' ? (b === 'left' || b === 'right' ? b : null) : ctl === 'axis' ? (b === 'act' ? null : b === 'left' || b === 'up' ? 'neg' : 'pos') : b;
+const seen = b => flipped() ? FLIP[b] || b : b;
 function press(p, b, dn, x) {
   const S = App.S, G = App.G; if (!S || S.over || App.meta.scr !== 'play' || App.cd > 0 || !mine(p)) return;
   const id = p + b; if (dn) { if (held.has(id)) return; held.add(id); } else { if (!held.has(id)) return; held.delete(id); }
@@ -89,14 +90,16 @@ addEventListener('keydown', e => {
   const scr = App.meta.scr;
   if (scr === 'intro' && !e.repeat && e.target.tagName !== 'BUTTON') { act('ready', App.mode === 'local' ? k[0] : 0); return; }
   if (scr !== 'play' || !App.G || !App.G.ctl) return; if (App.G.lay === 'panel' && e.target.tagName === 'BUTTON') return; e.preventDefault(); if (e.repeat) return;
-  const p = App.mode === 'local' ? k[0] : App.me, b = mapKey(App.G.ctl, k[1]); if (b) press(p, b, true);
+  const p = App.mode === 'local' ? k[0] : App.me, b = seen(mapKey(App.G.ctl, k[1])); if (b) press(p, b, true);
 });
-addEventListener('keyup', e => { const k = KEYS[e.code]; if (!k || !App.G || App.meta.scr !== 'play') return; const p = App.mode === 'local' ? k[0] : App.me, b = mapKey(App.G.ctl, k[1]); if (b) press(p, b, false); });
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (!k || !App.G || App.meta.scr !== 'play') return; const p = App.mode === 'local' ? k[0] : App.me, b = seen(mapKey(App.G.ctl, k[1])); if (b) press(p, b, false); });
 addEventListener('blur', () => { for (const id of [...held]) press(+id[0], id.slice(1), false); });
 addEventListener('pointerdown', () => Snd.wake(), true);
 
 /* ================= building the play screen ================= */
 let panes = [], viewKey = '', padKey = ['', ''];
+/* A game with flip:1 shows the online guest the board from their own end. */
+const flipped = () => App.mode === 'guest' && !!App.G?.flip;
 const isFace = () => App.mode === 'local' && (App.face ?? (innerHeight > innerWidth && innerWidth < 820));
 function buildPlay() {
   const G = App.G; play.innerHTML = ''; play.style.background = ''; panes = []; viewKey = ''; padKey = ['', '']; $('#bFace').hidden = App.mode !== 'local' || G.lay === 'panel';
@@ -108,11 +111,11 @@ function buildPlay() {
   else { for (const p of online() ? [App.me] : [0, 1]) { const h = document.createElement('div'); h.className = 'half'; h.dataset.p = p; play.append(h); mk(p, h); pad(p, h); } if (online()) mk(1 - App.me, play, true); }
 }
 function wirePointer(o) {
-  const at = e => { const r = o.cv.getBoundingClientRect(), v = o.v; let x = e.clientX - r.left, y = e.clientY - r.top; if (o.p === 1 && isFace()) { x = r.width - x; y = r.height - y; } return v ? [(x - v.ox) / v.k, (y - v.oy) / v.k] : [0, 0]; };
+  const at = e => { const r = o.cv.getBoundingClientRect(), v = o.v; let x = e.clientX - r.left, y = e.clientY - r.top; if (o.p === 1 && isFace()) { x = r.width - x; y = r.height - y; } if (!v) return [0, 0]; x = (x - v.ox) / v.k; y = (y - v.oy) / v.k; return flipped() ? [App.G.vw - x, App.G.vh - y] : [x, y]; };
   const down = new Map();
   o.cv.addEventListener('pointerdown', e => {
     const G = App.G, S = App.S; if (!S) return; const [x, y] = at(e); try { o.cv.setPointerCapture(e.pointerId); } catch { }
-    let p = o.p; if (p == null) { if (online()) p = App.me; else if (S.turn != null) p = S.turn; else { const r = o.cv.getBoundingClientRect(); p = isFace() ? +(e.clientY < r.top + r.height / 2) : +(e.clientX > r.left + r.width / 2); } }
+    let p = o.p; if (p == null) { if (online()) p = App.me; else if (G.who) p = G.who(x, y); else if (S.turn != null) p = S.turn; else { const r = o.cv.getBoundingClientRect(); p = isFace() ? +(e.clientY < r.top + r.height / 2) : +(e.clientX > r.left + r.width / 2); } }
     if (G.point) { G.point(S, p, x, y, 'down'); down.set(e.pointerId, [p, 0]); } else if (G.ctl === 'act') { press(p, 'act', true); down.set(e.pointerId, [p, 1]); }
   });
   o.cv.addEventListener('pointermove', e => { const d = down.get(e.pointerId); if (d && !d[1] && App.S) { const [x, y] = at(e); App.G.point(App.S, d[0], x, y, 'move'); } });
@@ -120,7 +123,7 @@ function wirePointer(o) {
 }
 const HINT = { act: ['S or space', '↓ or enter'], lr: ['A D, then S', '← →, then ↓'], two: ['A and D', '← and →'], axis: ['W A S D', 'arrow keys'], lrud: ['W A S D, space', 'arrows, enter'] };
 const defaultPads = G => ({ act: [['act', 'Tap']], lr: [['left', '◀'], ['act', 'Go', 1], ['right', '▶']], two: [['left', '◀'], ['right', '▶']] }[G.ctl] || []);
-const FLIP = { left: 'right', right: 'left', neg: 'pos', pos: 'neg' };
+const FLIP = { left: 'right', right: 'left', neg: 'pos', pos: 'neg', up: 'down', down: 'up' };
 const MOUSE = matchMedia('(hover:hover)').matches;
 function pads() {
   const { S, G } = App; if (G.lay === 'panel') return;
@@ -128,7 +131,7 @@ function pads() {
     const p = +d.dataset.p, l = G.pads ? G.pads(S, p) : defaultPads(G), key = JSON.stringify(l);
     d.classList.toggle('off', S.turn != null && S.turn !== p); if (key === padKey[p]) continue; padKey[p] = key; d.innerHTML = '';
     // Face to face on a shared board, player 2 sees it upside down, so their left is the board's right.
-    const turned = p === 1 && G.lay === 'arena' && isFace();
+    const turned = p === 1 && G.lay === 'arena' && isFace() && !G.asis;
     l.forEach(([k, t, big]) => {
       const b = turned ? FLIP[k] || k : k;
       const e = document.createElement('button'); e.type = 'button'; e.tabIndex = -1; e.className = big ? 'big' : ''; e.innerHTML = esc(t) + (MOUSE && (big || l.length === 1) ? '<small>' + (App.mode === 'local' ? HINT[G.ctl][p] : 'arrows, WASD or space') + '</small>' : '');
@@ -209,8 +212,8 @@ function drawAll() {
     const [c, w, h] = fit(o.cv); if (!w || !h) continue; c.fillStyle = G.bg; c.fillRect(0, 0, w, h);
     const k = Math.min(w / G.vw, h / G.vh), ox = (w - G.vw * k) / 2, oy = (h - G.vh * k) / 2; o.v = { k, ox, oy };
     c.save(); c.translate(ox + (App.shake > .5 ? (Math.random() - .5) * App.shake : 0), oy); c.scale(k, k);
-    const v = { L: -ox / k, T: -oy / k, R: G.vw + ox / k, B: G.vh + oy / k, p: o.p, t: performance.now() / 1000, small: o.small };
-    G.draw(c, S, v); if (!o.small) Bits.draw(c, o.p);
+    const v = { L: -ox / k, T: -oy / k, R: G.vw + ox / k, B: G.vh + oy / k, p: o.p, t: performance.now() / 1000, small: o.small, turned: flipped() };
+    c.save(); if (v.turned) { c.translate(G.vw, G.vh); c.rotate(Math.PI); } G.draw(c, S, v); if (!o.small) Bits.draw(c, o.p, v.turned); c.restore();
     if (App.cd > 0 && !o.small) { const n = Math.ceil(App.cd - .3); txt(c, n > 0 ? n : 'Go!', G.vw / 2, G.vh / 2, 130, C.ink, { out: C.pap }); }
     if (online() && !App.on && !o.small) { box(c, v.L, G.vh / 2 - 40, v.R - v.L, 80, 0, C.ink); txt(c, nm(1 - App.me) + ' dropped out. Waiting for them.', G.vw / 2, G.vh / 2, 20, C.pap); }
     c.restore();
@@ -263,22 +266,22 @@ function render() {
   if (s === 'lobby') return lobby(); lobbyKey = ''; if (s === 'intro') intro(); if (s === 'result') result(); if (s === 'final') final();
 }
 const tally = () => { const n = App.meta.night; return `<div class="tally">${n.list.map((id, i) => { const w = n.won[i]; return `<i class="${w === 0 ? 't0' : w === 1 ? 't1' : w === 2 ? 't2' : ''}" title="${esc(byId(id).name)}">${w == null ? i + 1 : w === 2 ? '★' : w < 0 ? '=' : esc(nm(w)[0].toUpperCase())}</i>`; }).join('')}</div>`; };
-const tile = g => `<button class="tile seam" type="button" data-g="${g.id}" style="background:${CATS[g.cat][1]}"><svg viewBox="0 0 120 90" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.line}</span><em>${CATS[g.cat][0]}, ${g.mins} min</em></button>`;
+const tile = g => `<button class="tile seam" type="button" data-g="${g.id}" style="background:${CATS[g.cat][1]}">${g.isNew ? '<i class="nu">New</i>' : ''}<svg viewBox="0 0 120 90" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.line}</span><em>${CATS[g.cat][0]}, ${g.mins} min</em></button>`;
 
 function lobby() {
-  const k = JSON.stringify([App.mode, App.on, App.code, App.err, Net.kind, Net.info, Net.sofas, App.filter, App.joining, App.want]); if (k === lobbyKey) return paintNames(); const top = lobbyKey ? app.scrollTop : 0, code = $('#jc')?.value || ''; lobbyKey = k;
+  const k = JSON.stringify([App.mode, App.on, App.wire?.slow, App.code, App.err, Net.kind, Net.info, Net.sofas, App.filter, App.joining, App.want]); if (k === lobbyKey) return paintNames(); const top = lobbyKey ? app.scrollTop : 0, code = $('#jc')?.value || ''; lobbyKey = k;
   const lock = p => online() && p !== App.me ? 'disabled' : '', want = App.want || online();
   app.innerHTML = `
   <div class="hero"><canvas data-scene="lobby"></canvas><h1>The Sofa Games</h1><p class="sub">${GAMES.length} ridiculous events for exactly two people</p></div>
   <div class="who">${[0, 1].map(p => `<div><input id="name${p}" class="n${p}" maxlength="14" autocomplete="off" aria-label="Name of player ${p + 1}" ${lock(p)}>${lock(p) ? '' : `<div class="sw"><button type="button" data-look="${p}s">Shape</button><button type="button" data-look="${p}f">Fabric</button></div>`}</div>`).join('')}</div>
   <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. Chat and reactions included.</span></button></div>${want ? linkUp() : ''}</section>
   <section class="band night"><h2>Play a medal night</h2><p>Six events: one arcade, one mind, one Olympic, one together, one words, one luck. Whoever wins the most collects the stake.</p><div class="row"><label for="stake">What is at stake<input id="stake" list="stakes" maxlength="90" autocomplete="off"><datalist id="stakes">${STAKES.map(s => `<option value="${s}">`).join('')}</datalist></label><button class="btn soft" type="button" id="shuf">Another stake</button><button class="btn sun" type="button" id="goNight">Start the night</button></div></section>
-  <section class="band"><h2>Or pick one event</h2><div class="chips"><button type="button" data-f="all" aria-pressed="${App.filter === 'all'}">All ${GAMES.length}</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${App.filter === k}">${v[0]}</button>`).join('')}</div><div class="grid">${GAMES.filter(g => App.filter === 'all' || g.cat === App.filter).map(tile).join('')}</div></section>`;
+  <section class="band"><h2>Or pick one event</h2><div class="chips"><button type="button" data-f="all" aria-pressed="${App.filter === 'all'}">All ${GAMES.length}</button><button type="button" data-f="new" aria-pressed="${App.filter === 'new'}">New</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${App.filter === k}">${v[0]}</button>`).join('')}</div><div class="grid">${GAMES.filter(g => App.filter === 'all' || (App.filter === 'new' ? g.isNew : g.cat === App.filter)).map(tile).join('')}</div></section>`;
   app.scrollTop = top; paintNames(); $('#stake').value = App.stake ||= STAKES[Math.random() * STAKES.length | 0]; if ($('#jc')) $('#jc').value = code;
   for (const p of [0, 1]) $('#name' + p).oninput = e => App.mode === 'guest' ? (act('name', e.target.value), LS.set('names', [e.target.value.slice(0, 14), LS.get('names', [])[1] || 'Cobalt'])) : apply('name', p, e.target.value);
 }
 function linkUp() {
-  if (App.on) return `<div class="link-up"><div><h3>You are connected to <span data-him></span></h3><p>Either of you can pick the next event. Delay is evened out so neither side gets a head start.</p></div><div><button class="link" type="button" id="bye">Leave this sofa</button></div></div>`;
+  if (App.on) return `<div class="link-up"><div><h3>You are connected to <span data-him></span></h3><p>Either of you can pick the next event. Delay is evened out so neither side gets a head start.</p>${App.wire?.slow ? '<p class="via">Your networks blocked a direct link, so you are on the backup route. Fast events may feel a little slower.</p>' : ''}</div><div><button class="link" type="button" id="bye">Leave this sofa</button></div></div>`;
   if (Net.kind === 'wait') return '<div class="link-up"><p>Connecting to the live room.</p></div>';
   if (Net.kind === 'none') return `<div class="link-up"><p><b>Online play is not reachable from here.</b> ${window.claude ? 'Both of you need to be signed in to Claude, and this page has to be shared with your partner by invitation.' : 'Start the game with "node server.js" and open the address it prints.'} Same-sofa play works without a connection.</p></div>`;
   const link = Net.info?.url || (Net.kind === 'ws' ? location.origin + '/' : Net.kind === 'peer' ? location.origin + location.pathname : '');
@@ -287,10 +290,10 @@ function linkUp() {
 }
 function paintNames() { for (const p of [0, 1]) { const i = $('#name' + p); if (i && document.activeElement !== i) i.value = nm(p); } const h = $('[data-him]'); if (h) h.textContent = nm(1 - App.me); $('#chTitle').textContent = 'Chat with ' + nm(1 - App.me); }
 
-const CTLTXT = { act: 'the big button', lr: 'the arrows and the button', two: 'the two buttons', axis: 'the two buttons', lrud: 'tap the picture' };
+const CTLTXT = { act: 'the big button', lr: 'the arrows and the button', two: 'the two buttons', axis: 'the two buttons', lrud: 'the picture' };
 function intro() {
   const m = App.meta, g = byId(m.gid), local = App.mode === 'local';
-  const kb = g.ctl ? `<div class="keys">${[0, 1].filter(mine).map(p => `<div class="k${p}"><b>${esc(nm(p))}</b>${MOUSE ? (local ? HINT[g.ctl][p] : 'Arrows, WASD or space') + ', or ' : 'Use '}${CTLTXT[g.ctl]}</div>`).join('')}</div>` : '';
+  const kb = g.ctl && !(g.keys === 'local' && !local) ? `<div class="keys">${[0, 1].filter(mine).map(p => `<div class="k${p}"><b>${esc(nm(p))}</b>${MOUSE ? (local ? (g.hint || HINT[g.ctl])[p] : g.hint ? 'Arrows or WASD' : 'Arrows, WASD or space') + ', or ' : 'Use '}${g.touch || CTLTXT[g.ctl]}</div>`).join('')}</div>` : '';
   app.innerHTML = `<div class="card"><div class="art" style="background:${CATS[g.cat][1]}"><svg viewBox="0 0 120 90" aria-hidden="true">${g.art}</svg></div><div class="say"><h2>${g.name}</h2><p><b>${g.line}</b></p><ol>${g.how.map(h => `<li>${h}</li>`).join('')}</ol>${kb}<div class="acts">${[0, 1].map(p => mine(p) ? `<button class="btn p${p} ${m.ready[p] ? 'done' : ''}" type="button" data-r="${p}">${m.ready[p] ? esc(nm(p)) + ' is ready' : online() ? 'I am ready' : esc(nm(p)) + ', ready?'}</button>` : `<span><b>${esc(nm(p))}</b> ${m.ready[p] ? 'is ready' : 'is reading the rules'}</span>`).join('')}</div>${m.night ? `<p>Event ${m.night.i + 1} of ${m.night.list.length}. At stake: ${esc(m.night.stake)}.</p>` : ''}</div></div>`; app.scrollTop = 0;
 }
 function result() {

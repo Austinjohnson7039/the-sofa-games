@@ -66,7 +66,7 @@ game({
 });
 
 /* ---------------- One Pen ---------------- */
-const DOODLES = [[['Staircase', '12,86 12,66 32,66 32,46 52,46 52,26 72,26 72,86 12,86'], ['House', '20,90 20,45 50,15 65,30 65,16 74,16 74,39 80,45 80,90 20,90']], [['Boat', '10,64 90,64 74,84 26,84 10,64 48,64 48,12 84,54 48,54'], ['Crown', '15,80 15,30 35,55 50,20 65,55 85,30 85,80 15,80']], [['Cat', '20,20 36,34 64,34 80,20 84,56 68,82 50,88 32,82 16,56 20,20'], ['Fish', '12,30 30,48 50,28 72,30 90,50 72,70 50,72 30,52 12,70 12,30'], ['Teapot', '30,40 44,34 44,26 56,26 56,34 70,40 88,34 78,60 68,78 32,78 24,62 10,58 10,44 26,46 30,40']]];
+const DOODLES = [[['Staircase', '12,86 12,66 32,66 32,46 52,46 52,26 72,26 72,86 12,86'], ['House', '20,90 20,45 50,15 65,30 65,16 74,16 74,39 80,45 80,90 20,90'], ['Envelope', '10,25 90,25 90,80 10,80 10,25 50,56 90,25'], ['Arrow', '10,40 55,40 55,20 90,50 55,80 55,60 10,60 10,40']], [['Boat', '10,64 90,64 74,84 26,84 10,64 48,64 48,12 84,54 48,54'], ['Crown', '15,80 15,30 35,55 50,20 65,55 85,30 85,80 15,80'], ['Rocket', '50,8 66,32 66,66 84,86 62,80 38,80 16,86 34,66 34,32 50,8'], ['Mushroom', '14,52 20,30 36,16 64,16 80,30 86,52 62,52 66,86 34,86 38,52 14,52']], [['Cat', '20,20 36,34 64,34 80,20 84,56 68,82 50,88 32,82 16,56 20,20'], ['Fish', '12,30 30,48 50,28 72,30 90,50 72,70 50,72 30,52 12,70 12,30'], ['Snail', '8,84 84,84 92,62 92,40 84,30 78,52 72,66 68,44 54,28 34,28 18,42 18,62 32,74 48,72 56,58 48,46 36,50'], ['Swan', '18,30 28,16 40,20 40,36 30,52 32,60 52,50 88,44 80,70 60,84 34,84 18,70 18,54 30,36 28,26 8,34 18,30'], ['Teapot', '30,40 44,34 44,26 56,26 56,34 70,40 88,34 78,60 68,78 32,78 24,62 10,58 10,44 26,46 30,40']]];
 const dots = s => { const p = s.split(' ').map(q => q.split(',').map(n => +n * 4.6 + 20)), o = []; for (let i = 1; i < p.length; i++) { const l = hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), n = Math.max(1, Math.round(l / 13)); for (let k = 0; k < n; k++) o.push([lerp(p[i - 1][0], p[i][0], k / n), lerp(p[i - 1][1], p[i][1], k / n)]); } return o; };
 game({
   id: 'pen', name: 'One Pen', cat: 'together', kind: 'co', mins: 2, auth: 'host', lay: 'arena', ctl: 'axis', vw: 500, vh: 520, bg: '#FF8A5C', fixed: ['q'],
@@ -97,7 +97,7 @@ game({
 });
 
 /* ---------------- Four Hands ---------------- */
-const SONGS = [['Ode to Joy', .42, '64 64 65 67 67 65 64 62 60 60 62 64 64:1.5 62:.5 62:2 64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:.5 60:2 62 62 64 60 62 64:.5 65:.5 64 60 62 64:.5 65:.5 64 62 60 62 55:2 64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:.5 60:2'], ['Für Elise', .27, '76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 68 71 72:3 64 76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 72 71 69:4 76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 68 71 72:3 64 76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 72 71 69:4'], ['The Can-Can', .25, '72:2 74 77 76 74 79:2 79:2 79 81 76 77 74:2 74:2 74 77 76 74 72 84 83 81 79 77 76 74 72:2 74 77 76 74 79:2 79:2 79 81 76 77 74:2 74:2 74 77 76 74 72 79 74 76 72:4']];
+const SONGS = [['Ode to Joy', .42, '64 64 65 67 67 65 64 62 60 60 62 64 64:1.5 62:.5 62:2 64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:.5 60:2 62 62 64 60 62 64:.5 65:.5 64 60 62 64:.5 65:.5 64 62 60 62 55:2 64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:.5 60:2'], ['Für Elise', .27, '76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 68 71 72:3 64 76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 72 71 69:4 76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 68 71 72:3 64 76 75 76 75 76 71 74 72 69:3 60 64 69 71:3 64 72 71 69:4'], ['The Can-Can', .25, '72:2 74 77 76 74 79:2 79:2 79 81 76 77 74:2 74:2 74 77 76 74 72 84 83 81 79 77 76 74 72:2 74 77 76 74 79:2 79:2 79 81 76 77 74:2 74:2 74 77 76 74 72 79 74 76 72:4'], ['Jingle Bells', .4, '64 64 64:2 64 64 64:2 64 67 60:1.5 62:.5 64:4 65 65 65:1.5 65:.5 65 64 64 64:.5 64:.5 64 62 62 64 62:2 67:2 64 64 64:2 64 64 64:2 64 67 60:1.5 62:.5 64:4 65 65 65:1.5 65:.5 65 64 64 64:.5 64:.5 67 67 65 62 60:4'], ['Hall of the Mountain King', .28, '57 59 60 62 64 60 64:2 63 59 63:2 62 58 62:2 57 59 60 62 64 60 64 69 67 64 60 64 67:4 69 71 72 74 76 72 76:2 75 71 75:2 74 70 74:2 69 71 72 74 76 72 76 81 79 76 72 76 79:2 81:4']];
 let chartKey = '', chartVal = null;
 function chart(S) {
   const k = S.seed0 + ''; if (k === chartKey) return chartVal; chartKey = k; const [name, u, s] = SONGS[S.song], n = [[], []]; let t = 2.6, prev = 0, lane = [0, 1], i = 0;
@@ -109,7 +109,7 @@ game({
   line: 'Play one famous tune between you. Miss a note and it goes missing.',
   how: ['You each have two keys. Hit them as the notes reach the line.', 'The melody passes back and forth, so listen for your partner&#39;s phrase.', 'The music only exists if you both play it. 85% earns three stars.'],
   art: '<rect width="120" height="90" fill="#FF8A5C"/><rect x="8" y="44" width="104" height="40" rx="4" fill="#fff"/><g stroke="#2A1533" stroke-width="2"><path d="M23 44v40M38 44v40M53 44v40M68 44v40M83 44v40M98 44v40"/></g><g fill="#2A1533"><rect x="18" y="44" width="10" height="23"/><rect x="33" y="44" width="10" height="23"/><rect x="63" y="44" width="10" height="23"/><rect x="78" y="44" width="10" height="23"/><rect x="93" y="44" width="10" height="23"/></g><g fill="#E63B2E"><ellipse cx="28" cy="32" rx="8" ry="6"/><rect x="33" y="8" width="3.500" height="24"/></g><g fill="#2A4BD8"><ellipse cx="78" cy="30" rx="8" ry="6"/><ellipse cx="98" cy="26" rx="8" ry="6"/><rect x="83" y="6" width="3.500" height="24"/><rect x="103" y="2" width="3.500" height="24"/><path d="M83 6l23.500-4v7L83 13z"/></g>',
-  init(S) { S.seed0 = S.seed; S.song = ri(S, 0, 2); const C0 = chart(S); S.p = [0, 1].map(p => ({ t: 0, h: '0'.repeat(C0.n[p].length), c: 0, b: 0, f: [0, 0] })); },
+  init(S) { S.seed0 = S.seed; S.song = ri(S, 0, SONGS.length - 1); const C0 = chart(S); S.p = [0, 1].map(p => ({ t: 0, h: '0'.repeat(C0.n[p].length), c: 0, b: 0, f: [0, 0] })); },
   mark(m, i, k) { m.h = m.h.slice(0, i) + k + m.h.slice(i + 1); },
   input(S, p, b, dn) {
     if (!dn) return; const m = S.p[p], N = chart(S).n[p], l = b === 'right' ? 1 : 0; m.f[l] = .14; let bi = -1, bd = .17; N.forEach((n, i) => { if (m.h[i] !== '0' || n[1] !== l) return; const d = Math.abs(n[0] - m.t); if (d < bd) { bd = d; bi = i; } });
@@ -175,5 +175,124 @@ game({
   refresh(S) {
     const cv = $('#bc'); if (!cv) return; const c = cv.getContext('2d'), t = CALM ? 1 : clamp((performance.now() - App.loc.r0) / 1200, 0, 1), g = (1 - t) ** 2 * 200, a = this.top(S, 0) ? 0 : 1; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, 400, 600);
     c.save(); c.translate(0, -g); c.beginPath(); c.rect(0, 0, 400, 300); c.clip(); strokes(c, App.blobs[a]); c.restore(); c.save(); c.translate(0, 300 + g); c.beginPath(); c.rect(0, 0, 400, 300); c.clip(); strokes(c, App.blobs[1 - a]); c.restore();
+  }
+});
+
+
+/* ---------------- Cursed Crayons ---------------- */
+const SCRIBBLE = ['octopus', 'snowman', 'vampire', 'hedgehog', 'toilet', 'traffic jam', 'spaghetti', 'wedding', 'submarine', 'giraffe', 'birthday cake', 'pirate', 'umbrella', 'volcano', 'bathtub', 'skeleton', 'camping', 'penguin', 'hairdryer', 'mermaid', 'burger', 'lighthouse', 'snail', 'robot', 'moustache', 'hot air balloon', 'dinosaur', 'cactus', 'tooth', 'sandcastle', 'ghost', 'fishing', 'helicopter', 'banana', 'witch', 'bicycle', 'crocodile', 'sofa', 'angel', 'football', 'castle', 'haircut', 'elephant', 'rainbow', 'scissors', 'duck', 'mousetrap', 'sunburn', 'waiter', 'karate', 'lollipop', 'butterfly', 'igloo', 'jellyfish', 'unicorn', 'fireworks', 'handcuffs', 'windmill', 'pineapple', 'dentist'];
+const CURSES = {
+  one: ['One long line', 'The crayon never leaves the paper, even when you lift your hand.'], fade: ['Vanishing wax', 'Everything you draw disappears after four seconds.'], mirror: ['Mirror hand', 'Your crayon comes out on the opposite side.'], fat: ['Enormous crayon', 'It is far too big, and there is only one.'],
+  ruler: ['Straight lines only', 'Drag to place a line. No curves whatsoever.'], rings: ['Circles only', 'Drag outwards to place a circle. That is all you get.'], shaky: ['Three coffees', 'Your hand will not stay still.'], over: ['Upside down', 'Everything you draw comes out the other way up.']
+};
+const DRAW_T = 55;
+game({
+  id: 'crayon', isNew: 1, name: 'Cursed Crayons', cat: 'together', kind: 'co', mins: 5, auth: 'host', lay: 'panel', bg: '#C9B3F5', fixed: ['q'],
+  line: 'One draws, one guesses, and something is always wrong with the crayon.',
+  how: ['The artist sees a secret word and a curse, such as circles only.', 'Draw it while your partner guesses. On one sofa they shout, on two they type.', 'No letters, no numbers. Six drawings, 55 seconds each, taking turns. Five right is three stars.'],
+  art: '<rect width="120" height="90" fill="#FF8A5C"/><rect x="14" y="6" width="80" height="72" rx="4" fill="#fff" transform="rotate(-3 54 42)"/><g fill="none" stroke="#2A4BD8" stroke-width="4"><circle cx="46" cy="50" r="17"/><circle cx="46" cy="26" r="10"/></g><g fill="none" stroke="#E63B2E" stroke-width="4"><circle cx="75" cy="58" r="8"/><circle cx="42" cy="24" r="1.500"/><circle cx="50" cy="24" r="1.500"/></g><g transform="translate(76 48) rotate(38)"><path d="M-9-10h18L3 0h-6z" fill="#B07BE0"/><rect x="-9" y="-50" width="18" height="40" fill="#8A5BD6"/><rect x="-9" y="-42" width="18" height="6" fill="#2A1533"/><rect x="-9" y="-22" width="18" height="6" fill="#2A1533"/><circle cx="-3.500" cy="-31" r="2.500" fill="#fff"/><circle cx="4" cy="-31" r="2.500" fill="#fff"/></g><path d="M104 8l-5 9h7l-5 10" stroke="#FFC22E" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  init(S) { const w = shuffle(S, SCRIBBLE), c = shuffle(S, Object.keys(CURSES)); S.q = Array.from({ length: 6 }, (_, i) => [w[i], c[i]]); S.r = 0; S.ok = 0; this.fresh(S); },
+  fresh(S) { S.ph = 0; S.t = DRAW_T; S.gu = []; S.won = 0; }, who_draws: S => (S.first + S.r) & 1,
+  need(S) { return S.ph === 0 ? [this.who_draws(S)] : []; }, key: S => S.r + '.' + S.ph, waitLine: 'They are looking at a secret word and a terrible crayon.',
+  input(S, p, b, dn, x) {
+    const d = this.who_draws(S); if (b === 'go' && S.ph === 0) { S.ph = 1; fx('go'); return; }
+    if (b === 'guess' && S.ph === 1 && p !== d) { const g = String(x).slice(0, 30), a = bare(S.q[S.r][0]), k = bare(g); if (!k) return; S.gu = [...S.gu, g].slice(-5); if (k === a || k === a + 's' || (a.length > 4 && near(a, k) < 2)) this.end(S, 1); else fx('tap'); return; }
+    if (b === 'got' && S.ph === 1 && !online()) return this.end(S, 1); if (b === 'skip' && S.ph === 1) return this.end(S, 0);
+    if (b === 'next' && S.ph === 2) { if (S.r === 5) { const n = S.ok; return finish(S, { win: -1, stars: n > 4 ? 3 : n > 2 ? 2 : n ? 1 : 0, line: `${n} of 6 guessed. The crayons are going back in the cursed box.` }); } S.r++; this.fresh(S); }
+  },
+  end(S, w) { S.ph = 2; S.won = w; if (w) S.ok++; fx(w ? 'win' : 'bad'); },
+  tick(S, dt) { if (S.ph !== 1) return; const o = Math.ceil(S.t); S.t -= dt; if (S.t < 10 && Math.ceil(S.t) !== o) fx('tick'); if (S.t <= 0) this.end(S, 0); },
+  hud: S => ['', '', S.ph === 1 ? Math.max(0, Math.ceil(S.t)) + ' seconds' : S.ok + ' right, drawing ' + (S.r + 1) + ' of 6'], hold: .1,
+  priv(S, p, el, send) { const [w, k] = S.q[S.r]; el.innerHTML = `<p>Your secret word is</p><div class="big">${esc(w)}</div><div><span class="curse">${CURSES[k][0]}</span></div><p>${CURSES[k][1]}</p><button class="btn p${p}" type="button">${online() ? 'Start drawing' : 'Hide the word and start'}</button>`; $('.btn', el).onclick = () => send('go'); },
+  pub(S, el, send) {
+    const d = this.who_draws(S), [w, k] = S.q[S.r];
+    if (S.ph === 2) { el.innerHTML = `<h2>${S.won ? (online() ? esc(nm(1 - d)) + ' got it!' : 'Got it!') : 'Not this time'}</h2><p>It was</p><div class="big">${esc(w)}</div><canvas class="easel live" id="cc" width="800" height="600"></canvas><button class="btn" type="button">${S.r === 5 ? 'Collect your stars' : 'Next drawing'}</button>`; $('.btn', el).onclick = () => send('next'); return; }
+    const L = App.loc.art = { r: S.r, l: [], dirty: 1, sent: 0, ts: new Map() }, head = `<div class="crayon-row"><span class="curse">${CURSES[k][0]}</span></div><div class="timer"><i></i></div><canvas class="easel live" id="cc" width="800" height="600" aria-label="Drawing"></canvas>`;
+    if (online() && App.me !== d) {
+      el.innerHTML = head + `<form class="crayon-row"><input type="text" id="cg" maxlength="30" autocomplete="off" autocapitalize="off" placeholder="What is it?" aria-label="Your guess" style="flex:1"><button class="btn p${1 - d}" type="submit">Guess</button></form><p id="cl" style="min-height:26px"></p>`;
+      $('form', el).onsubmit = e => { e.preventDefault(); const t = $('#cg').value; if (bare(t)) send('guess', t); $('#cg').value = ''; }; if (MOUSE) $('#cg').focus(); return;
+    }
+    el.innerHTML = head + `<div class="ink">${INKS.slice(0, 7).map((q, i) => `<button type="button" data-k="${i}" aria-label="Colour ${i + 1}" aria-pressed="${!i}" style="background:${q}"></button>`).join('')}<button class="t" type="button" id="cx">Start over</button></div>` + (online() ? `<p>Your word is <b>${esc(w)}</b></p><p id="cl" style="min-height:26px"></p>` : `<div class="crayon-row"><button class="btn p${1 - d}" type="button" id="cy">They got it!</button><button class="link" type="button" id="cn">Give up</button></div>`);
+    let ink = 0, cur = null, from = null, end = null, j = [0, 0]; const cv = $('#cc'), size = k === 'fat' ? 46 : 8;
+    const at = e => { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 400, y = (e.clientY - r.top) / r.height * 300; if (k === 'mirror') x = 400 - x; if (k === 'over') y = 300 - y; if (k === 'shaky') { j = j.map(q => lerp(q, (Math.random() - .5) * 74, .5)); x += j[0]; y += j[1]; } return [Math.round(clamp(x, 0, 400)), Math.round(clamp(y, 0, 300))]; };
+    const add = s => { L.l.push(s); L.ts.set(s, performance.now()); L.dirty = 1; return s; }, room = () => L.l.reduce((a, s) => a + s.length, 0) < 3600;
+    cv.onpointerdown = e => { e.preventDefault(); if (!room()) { toast('The crayon has run out. Start over if you need to.'); return; } try { cv.setPointerCapture(e.pointerId); } catch { } from = at(e); cur = add(k === 'one' && end ? [ink, size, ...end, ...from] : [ink, size, ...from]); end = from; };
+    cv.onpointermove = e => {
+      if (!cur) return; const q = at(e), n = cur.length;
+      if (k === 'ruler') cur.splice(2, n, ...from, ...q);
+      else if (k === 'rings') { const r = Math.max(3, hyp(q[0] - from[0], q[1] - from[1])), o = []; for (let i = 0; i < 25; i++) o.push(Math.round(from[0] + Math.cos(i * TAU / 24) * r), Math.round(from[1] + Math.sin(i * TAU / 24) * r)); cur.splice(2, n, ...o); }
+      else { if (hyp(q[0] - cur[n - 2], q[1] - cur[n - 1]) < 4) return; if (!room()) { cur = null; return; } if (k === 'fade') cur = add([ink, size, cur[n - 2], cur[n - 1], ...q]); else cur.push(...q); }
+      end = q; L.dirty = 1;
+    };
+    cv.onpointerup = cv.onpointercancel = () => { cur = null; }; $('.ink', el).onclick = e => { const i = e.target.dataset.k; if (i != null) { ink = +i; $$('[data-k]', el).forEach(b => b.setAttribute('aria-pressed', b === e.target)); } };
+    $('#cx').onclick = () => { L.l = []; cur = end = null; L.dirty = 1; }; if ($('#cy')) { $('#cy').onclick = () => send('got'); $('#cn').onclick = () => send('skip'); }
+  },
+  refresh(S, el) {
+    const cv = $('#cc', el); if (!cv || S.ph === 0) return; const d = this.who_draws(S), now = performance.now(), own = !online() || App.me === d, L = own && App.loc.art?.r === S.r ? App.loc.art : null, b = $('.timer i', el); if (b) b.style.width = clamp(S.t / DRAW_T, 0, 1) * 100 + '%';
+    if (L && S.ph === 1) { if (S.q[S.r][1] === 'fade' && L.l.length && now - L.ts.get(L.l[0]) > 4000) { L.l = L.l.filter(s => now - L.ts.get(s) < 4000); L.dirty = 1; } if (online() && L.dirty && now - L.sent > 110 + L.l.length * .25) { L.dirty = 0; L.sent = now; shareBlob(d, { r: S.r, l: L.l }); } }
+    const g = $('#cl', el); if (g) { const t = S.gu.length ? (own ? nm(1 - d) + ' guessed: ' : 'Not ') + S.gu.slice(-3).join(', ') : ''; if (g.textContent !== t) g.textContent = t; }
+    const B = App.blobs[d], l = L ? L.l : B?.r === S.r ? B.l : [], c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, 400, 300); strokes(c, l); if (L && S.ph === 1 && !l.length) txt(c, 'Draw here', 200, 150, 30, '#2a153340');
+  }
+});
+
+/* ---------------- Which One of Us ---------------- */
+const WHICH = ['would survive longest on a desert island', 'takes longer to get ready', 'would talk to the ghost', 'is more likely to cry at an advert', 'would accidentally join a cult', 'hogs the duvet', 'would win a hot-dog eating contest', 'gets lost in a car park', 'would be a better spy', 'is more likely to adopt a goat on impulse', 'says five minutes and means forty', 'would read the instructions', 'snores, and denies it', 'would be recognised by a waiter', 'laughs at their own jokes first', 'would get arrested by mistake', 'is better in a crisis', 'finishes the biscuits', 'falls asleep during the film', 'would write a strongly worded letter', 'is secretly more competitive', 'would befriend a crow', 'packs four outfits for one night', 'would press the red button', 'is worse at leaving parties', 'would become famous first', 'has more tabs open right now', 'would haggle over a teaspoon', 'talks to other people’s dogs more', 'would survive a zombie outbreak', 'is more dramatic when ill', 'would lose their passport', 'gives better presents', 'would sing karaoke sober', 'kills more houseplants', 'is the better driver', 'would start a feud with a neighbour', 'orders the wrong thing, then eats yours', 'would win a staring contest', 'sends more voice notes', 'fell first', 'would forget their own birthday', 'could live without the internet for a month', 'steals the other one’s jumpers'];
+game({
+  id: 'which', isNew: 1, name: 'Which One of Us', cat: 'together', kind: 'co', mins: 2, auth: 'host', lay: 'arena', ctl: 'two', asis: 1, touch: 'the two names', vw: 560, vh: 480, bg: '#FF9FB2', fixed: ['q'],
+  line: 'Which of you hogs the duvet? Answer at the same time, and agree.',
+  how: ['Each round asks which of you fits. Pick a name, yours or theirs.', 'Neither of you sees the other&#39;s answer until you have both chosen.', 'Agree on 8 out of 10 for three stars. Then argue about the other two.'],
+  art: '<rect width="120" height="90" fill="#FF8A5C"/><path d="M60 4v82" stroke="#2A1533" stroke-width="3" stroke-dasharray="6 6"/><circle cx="30" cy="58" r="21" fill="#E63B2E"/><circle cx="90" cy="58" r="21" fill="#2A4BD8"/><g fill="#fff"><circle cx="25" cy="54" r="5"/><circle cx="38" cy="54" r="5"/><circle cx="82" cy="54" r="5"/><circle cx="95" cy="54" r="5"/></g><g fill="#2A1533"><circle cx="27" cy="54" r="2.600"/><circle cx="40" cy="54" r="2.600"/><circle cx="80" cy="54" r="2.600"/><circle cx="93" cy="54" r="2.600"/></g><path d="M44 40q8-14 26-8" fill="none" stroke="#2A1533" stroke-width="5" stroke-linecap="round"/><path d="M68 22l10 13-15 4z" fill="#2A1533"/><path d="M76 70q-6 8-22 4" fill="none" stroke="#2A1533" stroke-width="5" stroke-linecap="round"/><path d="M58 64l-12 8 13 8z" fill="#2A1533"/><path d="M22 68q8 7 15 0M83 68q8 7 15 0" stroke="#2A1533" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M22 16q0-9 9-9t9 8q0 6-8 8v5" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="32" cy="36" r="3.500" fill="#fff"/>',
+  init(S) { S.q = shuffle(S, WHICH).slice(0, 10); S.r = 0; S.hit = 0; S.v = [0, 0]; this.fresh(S); }, fresh(S) { S.ph = 0; S.t = 11; S.ch = [-1, -1]; },
+  input(S, p, b, dn) { if (!dn || S.ph) return; S.ch[p] = b === 'left' ? 0 : 1; if (S.ch[1 - p] >= 0) S.t = Math.min(S.t, .9); fx('tap'); },
+  tick(S, dt) {
+    const o = Math.ceil(S.t); S.t -= dt; if (!S.ph && S.t < 4 && S.t > 0 && Math.ceil(S.t) !== o) fx('tick'); if (S.t > 0) return;
+    if (!S.ph) { const [a, b] = S.ch; S.ph = 1; S.t = 2.8; S.ok = a >= 0 && a === b ? 1 : 0; if (S.ok) { S.hit++; fx('best'); fx('bits', { x: 280, y: 250, c: C.sun, n: 26, v: 240 }); } else fx('bad'); for (const x of S.ch) if (x >= 0) S.v[x]++; return; }
+    if (S.r === 9) { const n = S.hit, w = winner(...S.v), all = S.v[0] + S.v[1]; return finish(S, { win: -1, stars: n > 7 ? 3 : n > 5 ? 2 : n > 3 ? 1 : 0, line: `You agreed ${n} times out of 10. ` + (w < 0 ? 'The votes split evenly, which is suspicious.' : `${nm(w)} got ${S.v[w]} of the ${all} votes and would like a recount.`) }); } S.r++; this.fresh(S);
+  },
+  hud: S => ['', '', 'Agreed ' + S.hit + ', question ' + (S.r + 1) + ' of 10'], hold: .3, pads: () => [['left', nm(0)], ['right', nm(1)]],
+  draw(c, S, v) {
+    for (let i = Math.floor(v.L / 60); i < v.R / 60; i++) if (i & 1) { c.fillStyle = '#F792A6'; c.fillRect(i * 60, v.T, 60, v.B - v.T); } c.fillStyle = C.rose; c.fillRect(v.L, 420, v.R - v.L, v.B - 420);
+    box(c, 24, 16, 512, 158, 30, C.pap); txt(c, 'Which one of you', 280, 48, 21, C.ink, { body: 1 }); wrapTxt(c, S.q[S.r] + '?', 280, 112, 460, 32); sofa(c, 280, 338, 380);
+    if (!S.ph) { box(c, 150, 186, 260, 12, 6, '#2a153326'); box(c, 150, 186, 260 * clamp(S.t / 11, 0, 1), 12, 6, S.t < 4 ? C.tom : C.ink); }
+    [0, 1].forEach(p => {
+      const x = p ? 360 : 200, k = S.ch[p], hop = S.ph && S.ok && !CALM ? Math.abs(Math.sin(v.t * 8 + p)) * 14 : 0; cushion(c, x, 322 - hop, 40, p, { mood: S.ph ? (S.ok ? 'joy' : 'wow') : k >= 0 ? 'ok' : 'push', lx: S.ph && k >= 0 ? (k === p ? 0 : p ? -1 : 1) : p ? -.4 : .4, ly: S.ph ? 0 : -.7 });
+      const X = p ? 462 : 98, show = S.ph && k >= 0; line(c, X, 300, X, 400, C.wood2, 9); box(c, X - 68, 220, 136, 92, 20, show ? PC[k] : C.ink, '#fff', 5); if (show) { cushion(c, X, 254, 19, k, { mood: 'joy' }); txt(c, nm(k), X, 294, Math.min(21, 200 / nm(k).length), '#fff'); } else txt(c, S.ph ? 'No answer' : k >= 0 ? 'Chosen' : '?', X, 268, S.ph || k >= 0 ? 23 : 52, k >= 0 ? C.sun : '#fff');
+    });
+    if (S.ph) { c.save(); c.translate(280, 216); c.rotate(-.04); txt(c, S.ok ? 'Agreed!' : 'Discuss.', 0, 0, 46, S.ok ? C.teal : C.tom, { out: '#fff' }); c.restore(); }
+  }
+});
+
+/* ---------------- Breakfast in Bed ---------------- */
+game({
+  id: 'tray', isNew: 1, name: 'Breakfast in Bed', cat: 'together', kind: 'co', mins: 3, auth: 'host', lay: 'arena', ctl: 'axis', vw: 460, vh: 640, bg: '#F6D9A0', fixed: ['hl', 'tg'],
+  line: 'One egg, one tray, one end each. Mind the mouse holes.',
+  how: ['You each raise and lower your own end of the tray. The egg rolls downhill.', 'Steer it up the wall and into the glowing egg cup.', 'Every other hole eats your egg. Four eggs, six cups, each higher than the last.'],
+  art: '<rect width="120" height="90" fill="#FF8A5C"/><rect x="22" y="0" width="76" height="90" fill="#F6D9A0"/><g fill="#5B2B22"><circle cx="38" cy="22" r="8"/><circle cx="82" cy="44" r="8"/><circle cx="56" cy="50" r="8"/><circle cx="58" cy="8" r="8"/></g><circle cx="80" cy="18" r="11" fill="#FFC22E"/><circle cx="80" cy="18" r="8" fill="#fff"/><path d="M12 76L108 60" stroke="#2A1533" stroke-width="6" stroke-linecap="round"/><ellipse cx="52" cy="59" rx="8" ry="10" fill="#fff" stroke="#2A1533" stroke-width="2"/><circle cx="50" cy="57" r="1.500" fill="#2A1533"/><circle cx="55" cy="57" r="1.500" fill="#2A1533"/><circle cx="11" cy="76" r="11" fill="#E63B2E"/><circle cx="109" cy="60" r="11" fill="#2A4BD8"/><path d="M11 58v-14M6 49l5-6 5 6M109 78v10M104 84l5 6 5-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  init(S) {
+    const h = []; let g = 0; while (h.length < 21 && g++ < 3000) { const x = rr(S, 74, 386), y = rr(S, 84, 492); if (h.every(q => hyp(q[0] - x, q[1] - y) > 71)) h.push([Math.round(x), Math.round(y)]); }
+    h.sort((a, b) => b[1] - a[1]); S.hl = h; S.tg = [0, 1, 2, 3, 4, 5].map(i => Math.round(i * (h.length - 1) / 5)); S.i = 0; S.eg = 4; S.t = 0; S.u = [0, 0]; this.reset(S);
+  },
+  reset(S) { S.L = S.R = 588; S.x = 230; S.v = 0; S.f = 0; }, yAt: S => lerp(S.L, S.R, (S.x - 40) / 380) - 15,
+  input(S, p, b, dn) { const k = b === 'neg' ? -1 : 1; if (dn) S.u[p] = k; else if (S.u[p] === k) S.u[p] = 0; },
+  tick(S, dt) {
+    S.t += dt; if (S.f) { S.f.t += dt; if (S.f.t > 1) { if (S.i > 5 || S.eg < 1) return this.end(S); this.reset(S); } return; } if (S.t > 170) return this.end(S);
+    const sp = 112 * dt; S.L = clamp(S.L + S.u[0] * sp, 50, 592); S.R = clamp(S.R + S.u[1] * sp, 50, 592); const d = S.R - S.L; if (Math.abs(d) > 96) { const o = (Math.abs(d) - 96) * Math.sign(d); if (S.u[1] * d > 0) S.R -= o; else S.L += o; }
+    S.v += (S.R - S.L) / 380 * 820 * dt; S.v *= Math.exp(-.55 * dt); S.x += S.v * dt; if (S.x < 54 || S.x > 406) { S.x = clamp(S.x, 54, 406); if (Math.abs(S.v) > 30) fx('tap'); S.v *= -.3; }
+    const y = this.yAt(S), k = S.hl.findIndex(q => hyp(q[0] - S.x, q[1] - y) < 14); if (k < 0) return; const ok = k === S.tg[S.i]; S.f = { t: 0, k, ok: ok ? 1 : 0, x: S.x, y };
+    if (ok) { S.i++; fx('best'); fx('bits', { x: S.hl[k][0], y: S.hl[k][1], c: C.sun, n: 24 }); fx('say', { x: S.hl[k][0], y: S.hl[k][1] - 40, t: S.i > 5 ? 'Breakfast is served!' : 'Cup ' + S.i + '!', z: 30 }); } else { S.eg--; fx('splash'); fx('shake', { v: 10 }); fx('say', { x: 230, y: S.hl[k][1] - 40, t: 'The mice say thanks', c: C.tom, z: 26 }); }
+  },
+  end(S) { const n = S.i; finish(S, { win: -1, stars: n > 5 ? 3 : n > 3 ? 2 : n > 1 ? 1 : 0, line: n > 5 ? `All six cups, with ${S.eg} ${S.eg === 1 ? 'egg' : 'eggs'} to spare.` : `${n} of 6 cups filled. Toast it is.` }); },
+  hud: S => ['', '', 'Cup ' + Math.min(6, S.i + 1) + ' of 6, ' + S.eg + (S.eg === 1 ? ' egg' : ' eggs')], hold: .6, pads: () => [['neg', '▲'], ['pos', '▼']],
+  draw(c, S, v) {
+    c.fillStyle = '#EBC988'; for (let i = Math.floor(v.L / 46); i < v.R / 46; i++) if (i & 1) c.fillRect(i * 46, v.T, 46, v.B - v.T); box(c, 26, 26, 408, 586, 18, C.wood2); box(c, 34, 34, 392, 570, 12, '#FFF3DC'); for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) circ(c, 60 + i * 48 + (j & 1) * 24, 60 + j * 48, 3, '#F2DDB4');
+    S.hl.forEach(([x, y], i) => {
+      const n = S.tg.indexOf(i), on = n === S.i && !(S.f && S.f.ok), done = n >= 0 && n < S.i;
+      if (on) { circ(c, x, y, 33 + Math.sin(v.t * 6) * 4, '#FFC22E66'); circ(c, x, y, 24, C.sun, C.deep, 4); circ(c, x, y, 17, '#fff'); txt(c, n + 1, x, y + 1, 20, C.ink); } else if (done) { circ(c, x, y, 20, C.teal); oval(c, x, y, 9, 12, '#fff'); circ(c, x, y + 1, 5, C.sun); }
+      else { circ(c, x, y, 20, C.wood); circ(c, x, y, 17, '#4A2A1B'); if ((i * 7 + Math.floor(v.t * .7)) % 5 === 0) for (const s of [-5, 5]) circ(c, x + s, y - 1, 2.6, C.sun); }
+    });
+    for (const x of [30, 430]) line(c, x, 40, x, 600, '#2a153322', 5); line(c, 30, S.L + 5, 430, S.R + 5, '#2a153330', 9); line(c, 30, S.L, 430, S.R, C.ink, 11); line(c, 40, S.L - 1, 420, S.R - 1, '#93A1BA', 4);
+    [[30, S.L, 0], [430, S.R, 1]].forEach(([x, y, p]) => cushion(c, x, y, 25, p, { mood: S.f ? (S.f.ok ? 'joy' : 'sad') : S.u[p] ? 'push' : 'ok', lx: p ? -1 : 1, ly: S.u[p] }));
+    if (!S.f) { c.save(); c.translate(S.x, this.yAt(S)); c.rotate(Math.atan2(S.R - S.L, 380) + (S.x - 230) * .05); oval(c, 0, 0, 12.5, 15, C.ink); oval(c, 0, 0, 10.5, 13, '#fff'); circ(c, -3.5, -2, 1.7, C.ink); circ(c, 3.5, -2, 1.7, C.ink); c.restore(); }
+    else if (!S.f.ok) { const s = Math.max(0, 1 - S.f.t * 1.8), h = S.hl[S.f.k]; c.save(); c.translate(lerp(h[0], S.f.x, s), lerp(h[1], S.f.y, s)); c.scale(s, s); c.rotate(S.f.t * 9); oval(c, 0, 0, 12.5, 15, '#fff'); c.restore(); }
   }
 });

@@ -43,6 +43,32 @@ function txt(c, s, x, y, size, col = C.ink, o = {}) {
   c.fillStyle = col; c.fillText(s, x, y);
 }
 
+/* Centred text that breaks onto new lines at width w. */
+function wrapTxt(c, s, x, y, w, size, col = C.ink, o = {}) {
+  c.font = (o.body ? '700 ' : '') + size + 'px ' + (o.body ? BODY : HEAD); const l = [''];
+  for (const q of s.split(' ')) { const n = l.length - 1, t = l[n] ? l[n] + ' ' + q : q; if (l[n] && c.measureText(t).width > w) l.push(q); else l[n] = t; }
+  l.forEach((t, i) => txt(c, t, x, y + (i - (l.length - 1) / 2) * size * 1.18, size, col, o)); return l.length;
+}
+
+/* ---------- household objects, about 60 tall, standing on (x, y) ---------- */
+const THINGS = 12, TINTS = [C.tom, C.cob, C.sun, C.teal, C.rose, '#8A5BD6'];
+function thing(c, k, x, y, s = 1, tint = 0, over = 0) {
+  const col = TINTS[tint], sh = '#2a153326'; c.save(); c.translate(x, y); c.scale(s, s); if (over) { c.translate(0, -56); c.scale(1, -1); }
+  if (k === 0) { c.beginPath(); c.arc(19, -19, 10, -1.5, 1.5); c.strokeStyle = col; c.lineWidth = 6; c.stroke(); box(c, -20, -36, 40, 36, [3, 3, 11, 11], col); box(c, -20, -26, 40, 8, 0, '#fff'); }
+  if (k === 1) { line(c, 0, -4, 0, -30, C.wood2, 6); box(c, -15, -6, 30, 6, 3, C.wood2); poly(c, [[-12, -58], [12, -58], [24, -26], [-24, -26]], col); }
+  if (k === 2) { box(c, -8, -52, 16, 36, 8, '#5E8F2B'); box(c, -21, -42, 9, 18, 4, '#5E8F2B'); box(c, 12, -47, 9, 18, 4, '#5E8F2B'); line(c, -16, -27, 0, -27, '#5E8F2B', 6); line(c, 16, -32, 0, -32, '#5E8F2B', 6); box(c, -17, -21, 34, 21, [3, 3, 9, 9], col); }
+  if (k === 3) { line(c, -12, -6, -17, 0, C.ink, 5); line(c, 12, -6, 17, 0, C.ink, 5); circ(c, -14, -49, 8, col); circ(c, 14, -49, 8, col); circ(c, 0, -27, 25, col); circ(c, 0, -27, 18, '#fff'); line(c, 0, -27, 0, -39, C.ink, 4); line(c, 0, -27, 9, -22, C.ink, 4); }
+  if (k === 4) { box(c, -26, -14, 52, 14, 2, col); box(c, -22, -27, 46, 13, 2, '#fff'); box(c, -22, -27, 10, 13, 2, C.wood2); box(c, -25, -41, 44, 14, 2, col); box(c, 8, -41, 5, 14, 0, '#fff'); }
+  if (k === 5) { circ(c, 0, -26, 26, '#D6EEFB', '#7FB7DA', 3); c.save(); c.beginPath(); c.arc(0, -26, 23, 0, TAU); c.clip(); c.fillStyle = '#8CCBEF'; c.fillRect(-26, -34, 52, 40); c.restore(); oval(c, -2, -20, 11, 7, col); poly(c, [[7, -20], [17, -28], [17, -12]], col); circ(c, -7, -22, 1.8, C.ink); }
+  if (k === 6) { circ(c, -14, -50, 8, col); circ(c, 14, -50, 8, col); oval(c, 0, -14, 20, 16, col); oval(c, 0, -12, 11, 10, '#ffffff80'); circ(c, 0, -38, 18, col); oval(c, 0, -33, 9, 7, '#fff'); circ(c, 0, -36, 3, C.ink); circ(c, -8, -42, 2.6, C.ink); circ(c, 8, -42, 2.6, C.ink); }
+  if (k === 7) { for (const [a, b] of [[-13, -52], [0, -60], [13, -52]]) { line(c, 0, -26, a, b, '#5E8F2B', 3); circ(c, a, b, 7, '#fff', C.deep, 3); } c.beginPath(); c.moveTo(-8, -32); c.lineTo(8, -32); c.quadraticCurveTo(26, -14, 11, 0); c.lineTo(-11, 0); c.quadraticCurveTo(-26, -14, -8, -32); c.fillStyle = col; c.fill(); }
+  if (k === 8) { line(c, 14, -36, 26, -60, C.ink, 3); box(c, -28, -38, 56, 38, 7, col); circ(c, -11, -19, 12, C.ink); circ(c, -11, -19, 5, '#fff'); box(c, 7, -31, 15, 9, 2, '#fff'); circ(c, 14, -11, 5, '#fff'); }
+  if (k === 9) { oval(c, 0, -2, 20, 5, C.wood2); box(c, -10, -40, 20, 39, 4, col); line(c, 0, -40, 0, -46, C.ink, 3); oval(c, 0, -53, 5, 9, C.deep); oval(c, 0, -51, 2.5, 5, '#fff'); }
+  if (k === 10) { oval(c, 3, -15, 25, 15, col); circ(c, -14, -38, 13, col); poly(c, [[-25, -40], [-38, -34], [-25, -31]], C.deep); circ(c, -17, -41, 2.6, C.ink); oval(c, 9, -17, 11, 7, sh); }
+  if (k === 11) { c.beginPath(); c.arc(0, -36, 16, Math.PI, 0); c.strokeStyle = C.ink; c.lineWidth = 6; c.stroke(); line(c, 16, -14, 33, -32, col, 8); box(c, -22, -38, 44, 38, [18, 18, 6, 6], col); circ(c, 0, -40, 4, C.ink); oval(c, -9, -20, 4, 10, '#ffffff70'); }
+  c.restore();
+}
+
 /* ---------- the cushions ---------- */
 const SHAPES = ['Square', 'Round', 'Star', 'Scallop', 'Bolster', 'Heart'];
 const PATTERNS = ['Stripes', 'Dots', 'Checks', 'Plain'];
@@ -138,11 +164,11 @@ const Bits = {
   },
   say(x, y, s, col = C.ink, p = null, size = 24) { this.list.push({ x, y, vx: 0, vy: -46, g: 0, l: 1.05, t: 0, col, s, p, r: size }); },
   step(dt) { for (const b of this.list) { b.t += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; } this.list = this.list.filter(b => b.t < b.l); },
-  draw(c, p) {
+  draw(c, p, turned) {
     for (const b of this.list) {
       if (p != null && b.p != null && b.p !== p) continue;
       c.globalAlpha = clamp((b.l - b.t) * 3, 0, 1);
-      if (b.s) txt(c, b.s, b.x, b.y, b.r * Math.min(1, .5 + b.t * 5), b.col, { out: C.pap }); else circ(c, b.x, b.y, b.r, b.col);
+      if (b.s) { c.save(); c.translate(b.x, b.y); if (turned) c.rotate(Math.PI); txt(c, b.s, 0, 0, b.r * Math.min(1, .5 + b.t * 5), b.col, { out: C.pap }); c.restore(); } else circ(c, b.x, b.y, b.r, b.col);
     }
     c.globalAlpha = 1;
   }
