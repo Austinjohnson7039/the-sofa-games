@@ -1,7 +1,7 @@
 {
   "name": "The Sofa Games",
   "short_name": "Sofa Games",
-  "description": "Thirty-two short, ridiculous events for exactly two people, on one sofa or two.",
+  "description": "Thirty-five short, ridiculous events for exactly two people, on one sofa or two.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -17,7 +17,7 @@
   "screenshots": [
     { "src": "icons/shot-lobby.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Two cushions, one sofa" },
     { "src": "icons/shot-hockey.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Pancake Hockey" },
-    { "src": "icons/shot-events.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Thirty-two events to pick from" },
+    { "src": "icons/shot-events.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Thirty-five events to pick from" },
     { "src": "icons/shot-wide.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "The Sofa Games on a big screen" }
   ]
 }

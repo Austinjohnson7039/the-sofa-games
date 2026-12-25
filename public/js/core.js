@@ -216,4 +216,4 @@ function near(a, b) { // small edit distance, for forgiving typed answers
 /* ---------- game registry ---------- */
 const GAMES = [], byId = id => GAMES.find(g => g.id === id);
 const game = d => GAMES.push(d);
-const CATS = { arcade: ['Arcade', C.pink], olympic: ['Olympic', C.pap], mind: ['Mind', C.mint], luck: ['Luck', C.lil], words: ['Words', C.sky], together: ['Together', '#FF8A5C'] };
+const CATS = { arcade: ['Arcade', C.pink], olympic: ['Olympic', C.pap], mind: ['Mind', C.mint], luck: ['Luck', C.lil], words: ['Words', C.sky], trad: ['Traditional', '#B9D86C'], together: ['Together', '#FF8A5C'] };

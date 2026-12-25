@@ -78,54 +78,6 @@ game({
   }
 });
 
-
-/* ---------------- Spin Cycle ---------------- */
-const DN = 6, drumAt = (x, y) => y * DN + x;
-function drumTurn(g, d) { return g.map((_, i) => { const x = i % DN, y = i / DN | 0; return d > 0 ? g[drumAt(y, DN - 1 - x)] : g[drumAt(DN - 1 - y, x)]; }); }
-function drumFall(g) { const o = Array(DN * DN).fill(0), f = Array(DN * DN).fill(0); for (let x = 0; x < DN; x++) { let y = DN - 1; for (let q = DN - 1; q >= 0; q--) if (g[drumAt(x, q)]) { o[drumAt(x, y)] = g[drumAt(x, q)]; f[drumAt(x, y)] = y - q; y--; } } return [o, f]; }
-function drumLines(g, k) { const s = new Set(); for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const l = [0, 1, 2, 3].map(i => [x + a * i, y + b * i]); if (l.every(([X, Y]) => X >= 0 && Y >= 0 && X < DN && Y < DN && g[drumAt(X, Y)] === k)) l.forEach(([X, Y]) => s.add(drumAt(X, Y))); } return [...s]; }
-game({
-  id: 'spin', isNew: 1, name: 'Spin Cycle', cat: 'mind', kind: 'vs', mins: 3, auth: 'host', lay: 'arena', ctl: 'lr', vw: 560, vh: 620, bg: '#9CCBF2',
-  line: 'Four in a row, inside a washing machine you are allowed to turn.',
-  how: ['Take turns dropping a sock ball into the drum. Four in a row wins the round.', 'Or spend your turn spinning the drum a quarter turn. Everything tumbles to the new bottom.', 'You each get two spins a round. If a spin lines up both of you, you both score. First to 2.'],
-  art: '<rect width="120" height="90" fill="#9ADBC5"/><rect x="18" y="2" width="84" height="88" rx="8" fill="#FFF8E7"/><circle cx="60" cy="50" r="35" fill="#2A1533"/><circle cx="60" cy="50" r="29" fill="#9CCBF2"/><g transform="rotate(14 60 50)"><g fill="#E63B2E"><circle cx="48" cy="62" r="6"/><circle cx="61" cy="62" r="6"/><circle cx="61" cy="49" r="6"/><circle cx="48" cy="36" r="6"/></g><g fill="#2A4BD8"><circle cx="74" cy="62" r="6"/><circle cx="48" cy="49" r="6"/><circle cx="74" cy="49" r="6"/></g></g><path d="M92 30a38 38 0 0 1 2 38" fill="none" stroke="#FFC22E" stroke-width="5" stroke-linecap="round"/><path d="M100 62l-8 12-6-12z" fill="#FFC22E"/><circle cx="28" cy="11" r="4" fill="#E63B2E"/><rect x="38" y="7" width="26" height="8" rx="3" fill="#2A1533"/>',
-  init(S) { S.sc = [0, 0]; S.r = 0; this.fresh(S); },
-  fresh(S) { S.g = Array(36).fill(0); S.sp = [2, 2]; S.turn = (S.first + S.r) & 1; S.mv = S.turn; S.cur = 2; S.an = 0; S.stop = 0; S.win = []; S.msg = ''; },
-  input(S, p, b, dn, x) {
-    if (!dn || p !== S.turn || S.an || S.stop > 0) return; if (b === 'left') S.cur = Math.max(-1, S.cur - 1); if (b === 'right') S.cur = Math.min(6, S.cur + 1);
-    if (b === 'col' && x >= -1 && x <= 6) { if (x === S.cur) return this.go(S, p); S.cur = x | 0; } if (b === 'act') return this.go(S, p); fx('tick');
-  },
-  go(S, p) {
-    const x = S.cur; if (x < 0 || x > 5) { if (!S.sp[p]) { fx('bad'); fx('say', { x: 280, y: 330, t: 'No spins left' }); return; } S.sp[p]--; S.an = { k: 's', d: x < 0 ? -1 : 1, t: 0 }; S.mv = p; fx('whoosh'); return; }
-    let y = -1; while (y < 5 && !S.g[drumAt(x, y + 1)]) y++; if (y < 0) { fx('bad'); return; } S.g[drumAt(x, y)] = p + 1; S.an = { k: 'd', i: drumAt(x, y), t: 0 }; S.mv = p; fx('tap');
-  },
-  point(S, p, x, y, e) { if (e !== 'down' || p !== S.turn) return; tell(p, 'col', y > 540 || x < 62 || x > 498 ? (x < 280 ? -1 : 6) : clamp(Math.floor((x - 106) / 58), 0, 5)); },
-  tick(S, dt) {
-    if (S.stop > 0) { S.stop -= dt; if (S.stop <= 0) { if (Math.max(...S.sc) > 1) return finish(S, { win: winner(...S.sc), score: S.sc, line: 'One sock ball is still missing.' }); S.r++; this.fresh(S); } return; }
-    const a = S.an; if (!a) return; a.t += dt;
-    if (a.k === 'd' && a.t > .12 + .06 * (a.i / 6 | 0)) { fx('thud'); this.check(S); }
-    else if (a.k === 's' && a.t > .6) { const [g, f] = drumFall(drumTurn(S.g, a.d)); S.g = g; S.an = { k: 'f', t: 0, f: f.join('') }; }
-    else if (a.k === 'f' && a.t > .42) { fx('thud'); fx('shake', { v: 6 }); this.check(S); }
-  },
-  check(S) {
-    S.an = 0; const w = [1, 2].map(k => drumLines(S.g, k)); if (w[0].length || w[1].length) { S.win = [...w[0], ...w[1]]; if (w[0].length) S.sc[0]++; if (w[1].length) S.sc[1]++; S.msg = w[0].length && w[1].length ? 'A point each!' : nm(w[0].length ? 0 : 1) + ' has four'; S.turn = null; S.stop = 2.6; fx('best'); return; }
-    if (S.g.every(Boolean)) { S.sc[0]++; S.sc[1]++; S.msg = 'Full load. A point each'; S.turn = null; S.stop = 2.4; fx('good'); return; } S.turn = 1 - S.mv; if (S.cur < 0 || S.cur > 5) S.cur = 2;
-  },
-  hud: S => [S.sc[0], S.sc[1], S.turn == null ? '' : nm(S.turn) + ' to move'], pads: S => [['left', '◀'], ['act', S.cur < 0 || S.cur > 5 ? 'Spin' : 'Drop', 1], ['right', '▶']],
-  ball(c, x, y, r, k, hot, t) { const s = hot ? 1 + Math.sin(t * 9) * .07 : 1; c.save(); c.translate(x, y); c.scale(s, s); circ(c, 0, 2, r, PD[k]); circ(c, 0, 0, r, PC[k]); c.beginPath(); c.arc(-r * .2, r * .3, r * .75, -2.4, -.5); c.strokeStyle = PL[k]; c.lineWidth = r * .2; c.lineCap = 'round'; c.stroke(); if (k) circ(c, r * .3, r * .3, r * .22, PL[k]); else line(c, r * .05, r * .5, r * .5, r * .15, PL[k], r * .2); if (hot) circ(c, 0, 0, r + 3, null, C.sun, 6); c.restore(); },
-  draw(c, S, v) {
-    for (let i = Math.floor(v.L / 70); i < v.R / 70; i++) for (let j = Math.floor(v.T / 70); j < v.B / 70; j++) if ((i + j) & 1) { c.fillStyle = '#8FC0E8'; c.fillRect(i * 70, j * 70, 70, 70); }
-    box(c, 8, 4, 544, 604, 30, '#D9CDB4'); box(c, 8, 0, 544, 600, 30, C.pap); const a = S.an, cx = 280, cy = 318, col = S.turn != null ? PC[S.turn] : C.ink; circ(c, cx, cy, 262, C.ink); circ(c, cx, cy, 250, '#5B4168');
-    c.save(); c.translate(cx, cy); if (a && a.k === 's') { const u = clamp(a.t / .6, 0, 1), e = u * u * (3 - 2 * u); c.rotate(a.d * e * Math.PI / 2); } box(c, -182, -182, 364, 364, 22, '#BFE3FA'); for (let i = 0; i < 36; i++) circ(c, (i % 6 - 2.5) * 58, ((i / 6 | 0) - 2.5) * 58, 23, '#A3CFEC');
-    S.g.forEach((k, i) => { if (!k) return; let y = (i / 6 | 0); if (a && a.k === 'd' && a.i === i) y = Math.min(y, -1 + a.t * a.t * 34 + a.t * 9); if (a && a.k === 'f') y -= Math.max(0, +a.f[i] - a.t * a.t * 60); this.ball(c, (i % 6 - 2.5) * 58, (y - 2.5) * 58, 23, k - 1, S.win.includes(i), v.t); }); c.restore();
-    for (let i = 0; i < 5; i++) { const q = i * TAU / 5 + .3; circ(c, cx + Math.cos(q) * 256, cy + Math.sin(q) * 256, 5, '#93A1BA'); }
-    if (S.turn != null && !a) { if (S.cur >= 0 && S.cur < 6) { c.fillStyle = col + '30'; c.fillRect(106 + S.cur * 58, 136, 58, 364); this.ball(c, 135 + S.cur * 58, 100 + Math.sin(v.t * 6) * 5, 23, S.turn, 0, 0); } }
-    for (const s of [-1, 1]) { const x = cx + s * 226, on = S.turn != null && !a && S.cur === (s < 0 ? -1 : 6), n = S.sp[S.turn ?? S.mv], X = s < 0 ? 58 : 502; box(c, X - 46, 528, 92, 62, 18, on ? col : n ? C.ink : '#2a153340'); txt(c, s < 0 ? '↺' : '↻', X - 18, 559, 34, on ? '#fff' : C.sun); txt(c, 'Spin', X + 20, 559, 17, '#fff'); }
-    [0, 1].forEach(p => { for (let i = 0; i < 2; i++) { const x = p ? 526 - i * 26 : 34 + i * 26; circ(c, x, 32, 10, i < S.sp[p] ? PC[p] : '#2a153322'); } txt(c, 'spins', p ? 512 : 48, 56, 13, C.ink, { body: 1 }); });
-    if (S.msg) { box(c, 112, 526, 336, 66, 22, C.sun, C.ink, 5); txt(c, S.msg, 280, 560, 28, C.ink); }
-  }
-});
-
 /* ---------------- Who Moved That? ---------------- */
 const MOVED = { swap: 'Two things swapped places', tint: 'One thing changed colour', swop: 'One thing is a different thing', over: 'One thing is upside down' };
 game({

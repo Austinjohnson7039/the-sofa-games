@@ -84,15 +84,17 @@ function press(p, b, dn, x) {
 }
 /* Panels and pointers send one-shot actions. */
 function tell(p, b, x) { held.delete(p + b); press(p, b, true, x ?? null); held.delete(p + b); }
+/* A game can bring its own keys, such as the six numbers in Hand Cricket. */
+const keyOf = e => { const own = App.meta.scr === 'play' && App.G?.keymap, k = (own || KEYS)[e.code]; return k && [App.mode === 'local' ? k[0] : App.me, own ? k[1] : seen(mapKey(App.G?.ctl, k[1])), k[0]]; };
 addEventListener('keydown', e => {
   Snd.wake(); if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  const k = KEYS[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = keyOf(e); if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
   const scr = App.meta.scr;
-  if (scr === 'intro' && !e.repeat && e.target.tagName !== 'BUTTON') { act('ready', App.mode === 'local' ? k[0] : 0); return; }
+  if (scr === 'intro' && !e.repeat && e.target.tagName !== 'BUTTON') { act('ready', App.mode === 'local' ? k[2] : 0); return; }
   if (scr !== 'play' || !App.G || !App.G.ctl) return; if (App.G.lay === 'panel' && e.target.tagName === 'BUTTON') return; e.preventDefault(); if (e.repeat) return;
-  const p = App.mode === 'local' ? k[0] : App.me, b = seen(mapKey(App.G.ctl, k[1])); if (b) press(p, b, true);
+  if (k[1]) press(k[0], k[1], true);
 });
-addEventListener('keyup', e => { const k = KEYS[e.code]; if (!k || !App.G || App.meta.scr !== 'play') return; const p = App.mode === 'local' ? k[0] : App.me, b = seen(mapKey(App.G.ctl, k[1])); if (b) press(p, b, false); });
+addEventListener('keyup', e => { const k = keyOf(e); if (k?.[1] && App.G && App.meta.scr === 'play') press(k[0], k[1], false); });
 addEventListener('blur', () => { for (const id of [...held]) press(+id[0], id.slice(1), false); });
 addEventListener('pointerdown', () => Snd.wake(), true);
 
@@ -106,7 +108,7 @@ function buildPlay() {
   play.className = G.lay + (isFace() ? ' face' : '') + (online() ? ' solo' : '');
   if (G.lay === 'panel') { play.innerHTML = '<div id="panel"></div>'; return; }
   const mk = (p, host, small) => { const d = document.createElement('div'); d.className = small ? 'pip' : 'cv'; const cv = document.createElement('canvas'); d.append(cv); host.append(d); const o = { cv, p, small }; panes.push(o); if (!small) wirePointer(o); };
-  const pad = (p, host) => { const d = document.createElement('div'); d.className = 'pads'; d.dataset.p = p; host.append(d); };
+  const pad = (p, host) => { const d = document.createElement('div'); d.className = 'pads ' + (G.padCls || ''); d.dataset.p = p; host.append(d); };
   if (G.lay === 'arena') { mk(null, play); for (const p of [0, 1]) if (mine(p)) pad(p, play); }
   else { for (const p of online() ? [App.me] : [0, 1]) { const h = document.createElement('div'); h.className = 'half'; h.dataset.p = p; play.append(h); mk(p, h); pad(p, h); } if (online()) mk(1 - App.me, play, true); }
 }
@@ -134,7 +136,7 @@ function pads() {
     const turned = p === 1 && G.lay === 'arena' && isFace() && !G.asis;
     l.forEach(([k, t, big]) => {
       const b = turned ? FLIP[k] || k : k;
-      const e = document.createElement('button'); e.type = 'button'; e.tabIndex = -1; e.className = big ? 'big' : ''; e.innerHTML = esc(t) + (MOUSE && (big || l.length === 1) ? '<small>' + (App.mode === 'local' ? HINT[G.ctl][p] : 'arrows, WASD or space') + '</small>' : '');
+      const e = document.createElement('button'); e.type = 'button'; e.tabIndex = -1; e.className = big ? 'big' : ''; e.innerHTML = esc(t) + (MOUSE && (big || l.length === 1) ? '<small>' + (App.mode === 'local' ? HINT[G.ctl][p] : 'arrows, WASD or space') + '</small>' : MOUSE && G.tip ? '<small>' + G.tip(p, k) + '</small>' : '');
       e.addEventListener('pointerdown', ev => { ev.preventDefault(); try { e.setPointerCapture(ev.pointerId); } catch { } e.classList.add('dn'); press(p, b, true); });
       for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, () => { e.classList.remove('dn'); press(p, b, false); });
       e.addEventListener('contextmenu', ev => ev.preventDefault()); d.append(e);
@@ -294,7 +296,7 @@ function paintNames() { for (const p of [0, 1]) { const i = $('#name' + p); if (
 const CTLTXT = { act: 'the big button', lr: 'the arrows and the button', two: 'the two buttons', axis: 'the two buttons', lrud: 'the picture' };
 function intro() {
   const m = App.meta, g = byId(m.gid), local = App.mode === 'local';
-  const kb = g.ctl && !(g.keys === 'local' && !local) ? `<div class="keys">${[0, 1].filter(mine).map(p => `<div class="k${p}"><b>${esc(nm(p))}</b>${MOUSE ? (local ? (g.hint || HINT[g.ctl])[p] : g.hint ? 'Arrows or WASD' : 'Arrows, WASD or space') + ', or ' : 'Use '}${g.touch || CTLTXT[g.ctl]}</div>`).join('')}</div>` : '';
+  const kb = g.ctl && !(g.keys === 'local' && !local) ? `<div class="keys">${[0, 1].filter(mine).map(p => `<div class="k${p}"><b>${esc(nm(p))}</b>${MOUSE ? (local ? (g.hint || HINT[g.ctl])[p] : g.hint ? g.hint[2] || 'Arrows or WASD' : 'Arrows, WASD or space') + ', or ' : 'Use '}${g.touch || CTLTXT[g.ctl]}</div>`).join('')}</div>` : '';
   app.innerHTML = `<div class="card"><div class="art" style="background:${CATS[g.cat][1]}"><svg viewBox="0 0 120 90" aria-hidden="true">${g.art}</svg></div><div class="say"><h2>${g.name}</h2><p><b>${g.line}</b></p><ol>${g.how.map(h => `<li>${h}</li>`).join('')}</ol>${kb}<div class="acts">${[0, 1].map(p => mine(p) ? `<button class="btn p${p} ${m.ready[p] ? 'done' : ''}" type="button" data-r="${p}">${m.ready[p] ? esc(nm(p)) + ' is ready' : online() ? 'I am ready' : esc(nm(p)) + ', ready?'}</button>` : `<span><b>${esc(nm(p))}</b> ${m.ready[p] ? 'is ready' : 'is reading the rules'}</span>`).join('')}</div>${m.night ? `<p>Event ${m.night.i + 1} of ${m.night.list.length}. At stake: ${esc(m.night.stake)}.</p>` : ''}</div></div>`; app.scrollTop = 0;
 }
 function result() {
@@ -340,8 +342,10 @@ function connect(code, role, back) {
     render();
   };
   w.onmsg = m => { if (App.wire === w) hear(m); };
-  w.open(); if (role === 'host') { m.wins = [0, 0]; m.stars = 0; if (back?.meta) { Object.assign(m, back.meta, { ready: [0, 0] }); if (m.scr === 'play') m.scr = 'intro'; } Net.announce(code, nm(0)); } Seat.save(); render();
+  w.open(); if (role === 'host') { m.wins = [0, 0]; m.stars = 0; if (back?.meta) { Object.assign(m, back.meta, { ready: [0, 0] }); if (m.scr === 'play') m.scr = 'intro'; if (!known(m)) { m.scr = 'lobby'; m.night = null; } } Net.announce(code, nm(0)); } Seat.save(); render();
 }
+/* A copy of the page from before an update can name an event this one does not have. */
+const known = m => m.scr === 'lobby' || [m.gid, m.res?.gid, ...(m.night?.list || [])].every(id => !id || byId(id));
 function hangUp(quiet) {
   const was = App.mode; Seat.clear(); App.wire?.close(); App.wire = null; App.on = false; App.code = ''; App.joining = false; App.mode = 'local'; App.me = 0; App.dq = []; Net.announce(null); Voice.end(); talk(false);
   if (was === 'guest') { const m = App.meta; m.names = [App.myName, m.names[0]]; m.looks = [App.myLook, m.looks[0]]; m.wins = [0, 0]; m.night = null; }
@@ -356,7 +360,7 @@ function hear(m) {
       toast(nm(1) + ' sat down', 1); SFX.good(); push(); App.lastSent = ''; render(); break;
     case 'act': if (App.mode === 'host') apply(String(m.a), 1, m.x); break;
     case 'meta': {
-      if (App.mode !== 'guest') break; const o = App.meta; App.meta = m.m; App.myName = m.m.names[1]; App.myLook = m.m.looks[1]; if (m.soft) { paintNames(); break; }
+      if (App.mode !== 'guest') break; const o = App.meta; App.meta = m.m; App.myName = m.m.names[1]; App.myLook = m.m.looks[1]; if (!known(m.m)) { m.m.scr = 'lobby'; m.m.night = null; toast('One of you has an older copy of the game. Refresh the page on both sides.'); } if (m.soft) { paintNames(); break; }
       if (m.m.scr === 'play' && (o.n !== m.m.n || !App.S || o.scr !== 'play')) begin(); render(); break;
     }
     case 'in': if (App.mode === 'host' && App.S && m.n === App.meta.n && !App.S.over && App.cd <= 0 && App.G.auth !== 'own') App.G.input(App.S, 1, m.b, !!m.d, m.x); break;

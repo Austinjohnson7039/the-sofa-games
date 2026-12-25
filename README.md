@@ -1,6 +1,6 @@
 # The Sofa Games
 
-Thirty-two short, ridiculous events for exactly two people: pillow sumo, pancake hockey, stair bobsleigh, cat curling, a duvet tug of war, word smuggling, and nine you play as a team.
+Thirty-five short events for exactly two people: ridiculous ones such as pillow sumo, pancake hockey, stair bobsleigh, cat curling and word smuggling, traditional ones (Carrom, Hand Cricket, Battleships, Four in a Row), and nine you play as a team.
 
 **Play it: https://austinjohnson7039.github.io/the-sofa-games/**
 
