@@ -8,7 +8,17 @@ Thirty-five short events for exactly two people: ridiculous ones such as pillow 
 
 - **Same sofa:** one screen. Lay a phone flat between you (player 2's side turns to face them) or share a keyboard.
 - **Different sofas:** two screens. One of you opens a sofa and sends the link or the four-letter code, the other joins. Voice, chat and emoji reactions included.
+- **Play apart:** for days when you are not free at the same time. Each of you takes one go at the same short course, and your score travels in a link you send. There is a new challenge every day.
 - **Medal night:** six events in a row, with a stake for the winner to collect.
+
+## How Play apart works
+
+Seven events can be played alone: Plunger Archery, Eyeball It, Stair Bobsleigh, Who Moved That?, Sofa Fling, Five Seconds Flat and Laundry Dive. One of them is the daily challenge, the same for everybody that day, and you can set any of the others too.
+
+- Your link holds your name, your cushion, your score and the record between you, all after the `#`. Browsers do not send that part to the website, so only whoever has the link can read it. The game keeps the score out of sight until your partner has played, but it is hidden, not encrypted.
+- You get one go. If you close the page half way you can start again, and your partner is told that you restarted.
+- The record is kept in each browser. Every link carries it along, so a new phone catches up with the next link.
+- On an iPhone, links open in Safari, not in the installed app. The challenge works there too, or copy the link and paste it in the app under Play apart.
 
 ## Put it on your phone
 
@@ -51,6 +61,7 @@ Then open http://localhost:4173. On the same Wi-Fi, use the address the server p
 - `public/js/app.js` is the engine: screens, input, syncing, chat.
 - `public/js/net.js` holds the ways to connect two devices.
 - `public/js/voice.js` is the voice chat.
+- `public/js/apart.js` is Play apart: the daily challenge, the links and the record.
 - `public/manifest.webmanifest`, `public/sw.js` and `public/js/install.js` make it installable and let it open without internet.
 - `public/js/games-*.js` hold the events. Each one is a `game({...})` block, so copy one to add your own.
 - `server.js` is the optional server.

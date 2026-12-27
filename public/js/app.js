@@ -9,7 +9,7 @@ const App = {
   mode: 'local', me: 0, wire: null, on: false, code: '', err: '', S: null, G: null, cd: 0, blobs: [null, null], loc: {}, dq: [], rtt: 90, shake: 0, mute: false, passed: '', filter: 'all', face: null, joining: false,
   meta: { scr: 'lobby', gid: null, n: 0, seed: 1, first: 0, ready: [0, 0], names: LS.get('names', ['Tomato', 'Cobalt']), looks: LS.get('looks', [{ s: 0, f: 0 }, { s: 1, f: 1 }]), wins: [0, 0], stars: 0, night: null, res: null }
 };
-const isHost = () => App.mode !== 'guest', mine = p => App.mode === 'local' || p === App.me, online = () => App.mode !== 'local';
+const isHost = () => App.mode !== 'guest', mine = p => App.mode === 'local' || p === App.me, online = () => App.mode === 'host' || App.mode === 'guest';
 const nm = p => App.meta.names[p] || ['Tomato', 'Cobalt'][p];
 const app = $('#app'), play = $('#play');
 
@@ -47,11 +47,14 @@ function launch() { const m = App.meta; m.n++; m.seed = Math.random() * 2 ** 31 
 /* ================= a round of one game ================= */
 function begin() {
   const m = App.meta, G = App.G = byId(m.gid);
-  App.S = { seed: m.seed, first: m.first, p: [{}, {}], over: null }; App.blobs = [null, null]; App.loc = {}; App.dq = []; App.passed = ''; App.mute = false; Bits.list = []; held.clear();
-  G.init(App.S); App.cd = G.lay === 'panel' ? 0 : 3.3; App.endT = 0; App.lastSent = ''; buildPlay();
+  App.S = { seed: m.seed, first: m.first, p: [{}, {}], over: null }; if (App.mode === 'solo') App.S.solo = 1; App.blobs = [null, null]; App.loc = {}; App.dq = []; App.passed = ''; App.mute = false; Bits.list = []; held.clear();
+  G.init(App.S); alone(App.S); App.cd = G.lay === 'panel' ? 0 : 3.3; App.endT = 0; App.lastSent = ''; buildPlay();
 }
+/* Playing apart, the empty seat mirrors yours, so an event that waits for both players never waits. */
+const alone = S => { if (S.solo) S.p[1 - App.me] = S.p[App.me]; };
 function finish(S, r) { if (!isHost() || S.over) return; S.over = r; App.endT = App.G.hold ?? 1.5; }
 function conclude() {
+  if (App.S.solo) return Apart.done(App.S);
   const m = App.meta, r = App.S.over, g = App.G; m.res = { ...r, gid: g.id };
   if (g.kind === 'co') m.stars += r.stars; else if (r.win >= 0) m.wins[r.win]++;
   if (m.night) m.night.won.push(g.kind === 'co' ? 2 : r.win);
@@ -105,12 +108,12 @@ const flipped = () => App.mode === 'guest' && !!App.G?.flip;
 const isFace = () => App.mode === 'local' && (App.face ?? (innerHeight > innerWidth && innerWidth < 820));
 function buildPlay() {
   const G = App.G; play.innerHTML = ''; play.style.background = ''; panes = []; viewKey = ''; padKey = ['', '']; $('#bFace').hidden = App.mode !== 'local' || G.lay === 'panel';
-  play.className = G.lay + (isFace() ? ' face' : '') + (online() ? ' solo' : '');
+  play.className = G.lay + (isFace() ? ' face' : '') + (App.mode === 'local' ? '' : ' solo');
   if (G.lay === 'panel') { play.innerHTML = '<div id="panel"></div>'; return; }
   const mk = (p, host, small) => { const d = document.createElement('div'); d.className = small ? 'pip' : 'cv'; const cv = document.createElement('canvas'); d.append(cv); host.append(d); const o = { cv, p, small }; panes.push(o); if (!small) wirePointer(o); };
   const pad = (p, host) => { const d = document.createElement('div'); d.className = 'pads ' + (G.padCls || ''); d.dataset.p = p; host.append(d); };
   if (G.lay === 'arena') { mk(null, play); for (const p of [0, 1]) if (mine(p)) pad(p, play); }
-  else { for (const p of online() ? [App.me] : [0, 1]) { const h = document.createElement('div'); h.className = 'half'; h.dataset.p = p; play.append(h); mk(p, h); pad(p, h); } if (online()) mk(1 - App.me, play, true); }
+  else { for (const p of App.mode === 'local' ? [0, 1] : [App.me]) { const h = document.createElement('div'); h.className = 'half'; h.dataset.p = p; play.append(h); mk(p, h); pad(p, h); } if (online()) mk(1 - App.me, play, true); }
 }
 function wirePointer(o) {
   const at = e => { const r = o.cv.getBoundingClientRect(), v = o.v; let x = e.clientX - r.left, y = e.clientY - r.top; if (o.p === 1 && isFace()) { x = r.width - x; y = r.height - y; } if (!v) return [0, 0]; x = (x - v.ox) / v.k; y = (y - v.oy) / v.k; return flipped() ? [App.G.vw - x, App.G.vh - y] : [x, y]; };
@@ -170,7 +173,7 @@ function step(dt) {
   if (App.cd > 0) { const a = Math.ceil(App.cd - .3); App.cd -= dt; const b = Math.ceil(App.cd - .3); if (a !== b) b > 0 ? SFX.tick() : SFX.go(); return; }
   if (online() && !App.on) return;
   if (S.over) { if (isHost() && App.endT > 0) { App.endT -= dt; if (App.endT <= 0) conclude(); } return; }
-  if (G.auth === 'own') { for (const p of [0, 1]) if (mine(p)) G.step(S, p, dt); if (isHost()) G.tick(S, dt); }
+  if (G.auth === 'own') { for (const p of [0, 1]) if (mine(p)) G.step(S, p, dt); alone(S); if (isHost()) G.tick(S, dt); }
   else { App.mute = App.mode === 'guest'; G.tick(S, dt); App.mute = false; }
 }
 function pump(now) {
@@ -225,7 +228,7 @@ function drawAll() {
 let hudKey = '';
 function hud() {
   const { S, G } = App, h = G.hud(S), t = S.turn, k = JSON.stringify([h, t, App.meta.names]); if (k === hudKey) return; hudKey = k;
-  const chip = p => G.kind === 'co' ? '' : `<div class="chip c${p} ${t === p ? 'turn' : ''}"><span>${esc(nm(p))}</span><b>${esc(h[p])}</b></div>`;
+  const chip = p => G.kind === 'co' || !mine(p) && !online() ? '' : `<div class="chip c${p} ${t === p ? 'turn' : ''}"><span>${esc(nm(p))}</span><b>${esc(h[p])}</b></div>`;
   $('#hud').innerHTML = chip(0) + `<div class="mid">${esc(h[2] || '')}</div>` + chip(1);
 }
 
@@ -252,7 +255,7 @@ function drawStage(t) {
       for (const p of [0, 1]) {
         const x = w / 2 + (p ? 1 : -1) * s * .52, big = up(p), hgt = kind === 'final' ? (big ? h * .22 : h * .1) : h * .07;
         box(c, x - s * .36, fy - hgt, s * .72, hgt + 60, 10, C.ink); if (kind === 'final') txt(c, big ? (win < 0 ? '=' : '1') : '2', x, fy - hgt * .5, hgt * .6, '#fff');
-        const j = big && !CALM ? Math.abs(Math.sin(t * 5 + p)) * s * .16 : 0, sad = !big || (co && !r.stars); cushion(c, x, fy - hgt - s * .23 - (sad ? -s * .04 : j), s * .23, p, { mood: sad ? 'sad' : 'joy', sq: sad ? .14 : -.03, rot: big ? Math.sin(t * 5 + p) * .12 : (p ? .16 : -.16) });
+        const j = big && !CALM ? Math.abs(Math.sin(t * 5 + p)) * s * .16 : 0, sad = !big || (co && !r.stars); cushion(c, x, fy - hgt - s * .23 - (sad ? -s * .04 : j), s * .23, p, { mood: sad ? (r.wait ? 'sleep' : 'sad') : 'joy', sq: sad ? .14 : -.03, rot: big ? Math.sin(t * 5 + p) * .12 : (p ? .16 : -.16) });
       }
       if (co) for (let i = 0; i < 3; i++) { c.save(); c.translate(w / 2 + (i - 1) * h * .2, h * .13 + (i === 1 ? -h * .03 : 0)); cushionPath(c, 2, h * .075); c.fillStyle = i < r.stars ? C.sun : '#2a153322'; c.fill(); c.strokeStyle = C.ink; c.lineWidth = 3; c.stroke(); c.restore(); }
       if (!CALM && (!co || r.stars > 0)) for (let i = 0; i < 46; i++) { const a = (i * 97.3) % 1000 / 1000, y = ((t * (.12 + a * .16) + a * 3) % 1.1) * h; c.save(); c.translate(((i * 61.7) % 100) / 100 * w + Math.sin(t * 2 + i) * 12, y); c.rotate(t * 3 + i); c.fillStyle = [C.tom, C.cob, C.sun, C.mint, C.pink][i % 5]; c.fillRect(-4, -7, 8, 14); c.restore(); }
@@ -266,21 +269,21 @@ let lobbyKey = '';
 function render() {
   const m = App.meta, s = m.scr; play.hidden = s !== 'play'; app.hidden = s === 'play'; $('#bHome').hidden = s === 'lobby'; $('#bChat').hidden = !App.on; Voice.show(); Install.guard(); if (s !== 'play') $('#bFace').hidden = true;
   if (s !== 'play') { hudKey = ''; $('#hud').innerHTML = s === 'lobby' ? `<span class="mark">The Sofa Games</span>${m.wins[0] + m.wins[1] ? `<div class="chip c0"><b>${m.wins[0]}</b></div><div class="chip c1"><b>${m.wins[1]}</b></div>` : ''}` : m.night ? tally() : ''; }
-  if (s === 'lobby') return lobby(); lobbyKey = ''; if (s === 'intro') intro(); if (s === 'result') result(); if (s === 'final') final();
+  if (s === 'lobby') return lobby(); lobbyKey = ''; if (s === 'intro') intro(); if (s === 'result') result(); if (s === 'final') final(); if (s === 'dare') Apart.dare(); if (s === 'verdict') Apart.verdict();
 }
 const tally = () => { const n = App.meta.night; return `<div class="tally">${n.list.map((id, i) => { const w = n.won[i]; return `<i class="${w === 0 ? 't0' : w === 1 ? 't1' : w === 2 ? 't2' : ''}" title="${esc(byId(id).name)}">${w == null ? i + 1 : w === 2 ? '★' : w < 0 ? '=' : esc(nm(w)[0].toUpperCase())}</i>`; }).join('')}</div>`; };
 const tile = g => `<button class="tile seam" type="button" data-g="${g.id}" style="background:${CATS[g.cat][1]}">${g.isNew ? '<i class="nu">New</i>' : ''}<svg viewBox="0 0 120 90" aria-hidden="true">${g.art}</svg><b>${g.name}</b><span>${g.line}</span><em>${CATS[g.cat][0]}, ${g.mins} min</em></button>`;
 
 function lobby() {
-  const k = JSON.stringify([App.mode, App.on, App.wire?.slow, App.code, App.err, Net.kind, Net.info, Net.sofas, App.filter, App.joining, App.want]); if (k === lobbyKey) return paintNames(); const top = lobbyKey ? app.scrollTop : 0, code = $('#jc')?.value || ''; lobbyKey = k;
+  const k = JSON.stringify([App.mode, App.on, App.wire?.slow, App.code, App.err, Net.kind, Net.info, Net.sofas, App.filter, App.joining, App.want, Apart.key()]); if (k === lobbyKey) return paintNames(); const top = lobbyKey ? app.scrollTop : 0, code = $('#jc')?.value || '', paste = $('#ac')?.value || ''; lobbyKey = k;
   const lock = p => online() && p !== App.me ? 'disabled' : '', want = App.want || online();
   app.innerHTML = `
   <div class="hero"><canvas data-scene="lobby"></canvas><h1>The Sofa Games</h1><p class="sub">${GAMES.length} ridiculous events for exactly two people</p></div>
   <div class="who">${[0, 1].map(p => `<div><input id="name${p}" class="n${p}" maxlength="14" autocomplete="off" aria-label="Name of player ${p + 1}" ${lock(p)}>${lock(p) ? '' : `<div class="sw"><button type="button" data-look="${p}s">Shape</button><button type="button" data-look="${p}f">Fabric</button></div>`}</div>`).join('')}</div>
-  <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. ${Net.kind === 'room' ? 'Chat' : 'Voice, chat'} and reactions included.</span></button></div>${want ? linkUp() : ''}</section>${Install.later ? '' : Install.html()}
+  <section class="band mode"><div class="seg"><button class="seam" type="button" data-m="local" aria-pressed="${!want}"><b>Same sofa</b><span>Two people, one screen. Lay a phone flat between you, or share a keyboard.</span></button><button class="seam" type="button" data-m="online" aria-pressed="${!!want}"><b>Different sofas</b><span>Two screens, anywhere. ${Net.kind === 'room' ? 'Chat' : 'Voice, chat'} and reactions included.</span></button></div>${want ? linkUp() : ''}</section>${Apart.html()}${Install.later ? '' : Install.html()}
   <section class="band night"><h2>Play a medal night</h2><p>Six events: one arcade, one mind, one Olympic, one together, one words, one luck. Whoever wins the most collects the stake.</p><div class="row"><label for="stake">What is at stake<input id="stake" list="stakes" maxlength="90" autocomplete="off"><datalist id="stakes">${STAKES.map(s => `<option value="${s}">`).join('')}</datalist></label><button class="btn soft" type="button" id="shuf">Another stake</button><button class="btn sun" type="button" id="goNight">Start the night</button></div></section>
   <section class="band"><h2>Or pick one event</h2><div class="chips"><button type="button" data-f="all" aria-pressed="${App.filter === 'all'}">All ${GAMES.length}</button><button type="button" data-f="new" aria-pressed="${App.filter === 'new'}">New</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${App.filter === k}">${v[0]}</button>`).join('')}</div><div class="grid">${GAMES.filter(g => App.filter === 'all' || (App.filter === 'new' ? g.isNew : g.cat === App.filter)).map(tile).join('')}</div></section>${Install.later ? Install.html() : ''}`;
-  app.scrollTop = top; Install.paint(); paintNames(); $('#stake').value = App.stake ||= STAKES[Math.random() * STAKES.length | 0]; if ($('#jc')) $('#jc').value = code;
+  app.scrollTop = top; Install.paint(); paintNames(); $('#stake').value = App.stake ||= STAKES[Math.random() * STAKES.length | 0]; if ($('#jc')) $('#jc').value = code; if ($('#ac') && Apart.err) $('#ac').value = paste;
   for (const p of [0, 1]) $('#name' + p).oninput = e => App.mode === 'guest' ? (act('name', e.target.value), LS.set('names', [e.target.value.slice(0, 14), LS.get('names', [])[1] || 'Cobalt'])) : apply('name', p, e.target.value);
 }
 function linkUp() {
@@ -311,7 +314,7 @@ function final() {
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; SFX.tap();
-  if (d.g) act('pick', d.g); else if (d.f) { App.filter = d.f; lobby(); }
+  if (d.ap) Apart.tap(d.ap); else if (d.g) act('pick', d.g); else if (d.f) { App.filter = d.f; lobby(); }
   else if (d.look) { const p = +d.look[0], l = { ...App.meta.looks[p] }; l[d.look[1]]++; if (App.mode === 'guest') { act('look', l); LS.set('looks', [{ s: l.s % 6, f: l.f % 4 }, LS.get('looks', [])[1] || { s: 1, f: 1 }]); } else { apply('look', p, l); if (App.mode === 'local') LS.set('looks', App.meta.looks); } }
   else if (d.m) { App.err = ''; if (d.m === 'local') { App.want = false; if (online() || App.wire) hangUp(); } else App.want = true; lobby(); }
   else if (d.r) act('ready', +d.r); else if (d.a) act(d.a);
@@ -321,9 +324,10 @@ app.addEventListener('click', e => {
   else if (b.id === 'goNight') { App.stake = $('#stake').value; act('night', App.stake); }
   else if (b.id === 'copy') navigator.clipboard?.writeText($('.url').textContent).then(() => { b.textContent = 'Copied'; }, () => { });
 });
-app.addEventListener('submit', e => { e.preventDefault(); const v = $('#jc').value.trim().toUpperCase(); if (v.length === 4) connect(v, 'guest'); });
+app.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'af') { const t = $('#ac').value; if (t.trim()) Apart.open(t); return; } const v = $('#jc').value.trim().toUpperCase(); if (v.length === 4) connect(v, 'guest'); });
 app.addEventListener('input', e => { if (e.target.id === 'stake') App.stake = e.target.value; });
-$('#bHome').onclick = () => act('lobby');
+const goHome = () => App.mode === 'solo' ? Apart.leave() : act('lobby');
+$('#bHome').onclick = goHome;
 $('#bFace').onclick = () => { App.face = !isFace(); buildPlay(); };
 $('#bSnd').onclick = e => { Snd.mute = !Snd.mute; e.currentTarget.classList.toggle('off', Snd.mute); };
 
@@ -396,7 +400,7 @@ $('#chEmo').onclick = e => { if (e.target.tagName === 'BUTTON') sendChat(e.targe
 $('#chF').onsubmit = e => { e.preventDefault(); sendChat($('#chT').value); $('#chT').value = ''; };
 let typeT = 0; $('#chT').oninput = () => { if (App.on && Date.now() - typeT > 1500) { typeT = Date.now(); App.wire.send({ k: 'typing' }); } };
 
-render();
+render(); Apart.arrive();
 Net.probe(() => {
   if (App.meta.scr !== 'lobby') return;
   if (['ws', 'room', 'peer'].includes(Net.kind) && !App.wire && !App.tried) {

@@ -28,10 +28,11 @@ const Install = {
   guard() { if (this.running && App.meta.scr !== 'lobby' && !this.held) { this.held = true; history.pushState({ sofa: 1 }, ''); } },
   back() {
     if (!this.held) return; this.held = false; if (App.meta.scr === 'lobby') return;
-    if (Date.now() - this.backAt < 3000) return act('lobby'); this.backAt = Date.now(); toast('Go back once more to leave this event.'); this.guard();
+    if (Date.now() - this.backAt < 3000) return goHome(); this.backAt = Date.now(); toast('Go back once more to leave this event.'); this.guard();
   }
 };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); Install.prompt = e; Install.paint(); });
 addEventListener('appinstalled', () => { Install.done = true; Install.prompt = null; Install.paint(); toast('Installed. Look for the two cushions among your apps.'); });
-addEventListener('popstate', () => Install.back());
+/* Opening a Play apart link also counts as a step in the history, but not as going back. */
+addEventListener('popstate', () => { if (!location.hash.startsWith('#go=')) Install.back(); });
 if (window.isSecureContext && !window.claude && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));

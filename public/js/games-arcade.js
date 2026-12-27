@@ -324,22 +324,24 @@ game({
   line: 'Ten tiny emergencies, about five seconds each. One button.',
   how: ['Read the order, then do it. Sometimes you tap, sometimes you hold, sometimes you must not.', 'You both get the same emergency at the same time. A point each if you manage it.', 'They get faster. The tenth is worth 3, and a tie goes to sudden death.'],
   art: '<rect width="120" height="90" fill="#FF9FB2"/><circle cx="60" cy="50" r="33" fill="#2A1533"/><circle cx="60" cy="50" r="26" fill="#fff"/><path d="M60 50V24a26 26 0 0 1 25 33z" fill="#FFC22E"/><path d="M60 50V31M60 50l12 6" stroke="#2A1533" stroke-width="4.500" stroke-linecap="round"/><rect x="54" y="6" width="12" height="12" rx="3" fill="#2A1533"/><path d="M86 20l7-7" stroke="#2A1533" stroke-width="6" stroke-linecap="round"/><g transform="translate(20 24)"><rect x="-12" y="-9" width="24" height="24" rx="7" fill="#A8662B"/><rect x="-8" y="-5" width="16" height="17" rx="4" fill="#F2CB8D"/></g><ellipse cx="101" cy="68" rx="14" ry="6" fill="#A01C15"/><ellipse cx="101" cy="63" rx="14" ry="6" fill="#E63B2E"/><g transform="translate(20 70)"><ellipse cx="-6" cy="-6" rx="7" ry="4" fill="#fff"/><ellipse cx="6" cy="-6" rx="7" ry="4" fill="#fff"/><ellipse rx="5" ry="8" fill="#2A1533"/></g>',
-  init(S) { const o = { seed: S.seed }, l = shuffle(o, Object.keys(MICRO)); S.q = [...l, ...shuffle(o, l).slice(0, 2)].map(k => [k, MICRO[k].go(o)]); S.r = 0; S.ph = 0; S.w = 0; S.sum = [0, 0]; S.p = [this.me(0), this.me(0)]; },
-  me: r => ({ r, t: -1.15, k: 0, kt: 0, n: 0, h: 0, a: 0, b: 0, e: 0 }), worth: S => S.r === 9 ? 3 : 1,
+  init(S) { const o = { seed: S.seed }, l = shuffle(o, Object.keys(MICRO)); S.q = [...l, ...shuffle(o, l).slice(0, S.solo ? 10 : 2), ...(S.solo ? shuffle(o, l) : [])].map(k => [k, MICRO[k].go(o)]); S.r = 0; S.ph = 0; S.w = 0; S.sum = [0, 0]; S.p = [this.me(0), this.me(0)]; },
+  me: r => ({ r, t: -1.15, k: 0, kt: 0, n: 0, h: 0, a: 0, b: 0, e: 0 }), worth: S => S.r === 9 && !S.solo ? 3 : 1, pace: S => 1 + S.r * (S.solo ? .065 : .045),
   input(S, p, b, dn) { const m = S.p[p]; if (b !== 'act' || m.k || S.ph || m.r !== S.r || m.t < 0) return; const [k, q] = S.q[S.r], M = MICRO[k], n = m.n; if (dn) M.dn(m, q); else M.up?.(m, q); if (!m.k && m.n > n) fx('tick'); this.after(m); },
+  /* Playing apart: rounds finished, less the ones that went well. */
+  slips: S => S.r + (S.ph ? 1 : 0) - S.sum[App.me],
   after(m) { if (m.k && !m.kt) { m.kt = .001; fx(m.k === 1 ? 'best' : 'bad'); } },
   step(S, p, dt) {
-    let m = S.p[p]; if (m.r !== S.r) m = S.p[p] = this.me(S.r); if (S.ph) return; if (m.k) { m.kt += dt; return; } const [k, q] = S.q[S.r], M = MICRO[k]; m.t += dt * (m.t < 0 ? 1 : 1 + S.r * .045); if (m.t < 0) return;
-    if (held.has(p + 'act') && !m.h && M.up && m.t < .05) M.dn(m, q); M.st?.(m, q, dt * (1 + S.r * .045)); if (!m.k && m.t > M.T) m.k = M.end?.(m, q) ? 1 : 2; this.after(m);
+    let m = S.p[p]; if (m.r !== S.r) m = S.p[p] = this.me(S.r); if (S.ph) return; if (m.k) { m.kt += dt; return; } const [k, q] = S.q[S.r], M = MICRO[k]; m.t += dt * (m.t < 0 ? 1 : this.pace(S)); if (m.t < 0) return;
+    if (held.has(p + 'act') && !m.h && M.up && m.t < .05) M.dn(m, q); M.st?.(m, q, dt * this.pace(S)); if (!m.k && m.t > M.T) m.k = M.end?.(m, q) ? 1 : 2; this.after(m);
   },
   tick(S, dt) {
     const [a, b] = S.p; if (!S.ph) { if (a?.k && b?.k && a.r === S.r && b.r === S.r) { S.ph = 1; S.w = 1.5; const n = this.worth(S); S.sum = [S.sum[0] + (a.k === 1 ? n : 0), S.sum[1] + (b.k === 1 ? n : 0)]; } return; }
-    S.w -= dt; if (S.w > 0) return; if (S.r >= 9 && (S.sum[0] !== S.sum[1] || S.r === 13)) return finish(S, { win: winner(...S.sum), score: S.sum, line: 'The flat survived. The toast did not.' }); S.r++; S.ph = 0;
+    S.w -= dt; if (S.w > 0) return; if (S.solo && (this.slips(S) > 2 || S.r === 29)) return finish(S, {}); if (!S.solo && S.r >= 9 && (S.sum[0] !== S.sum[1] || S.r === 13)) return finish(S, { win: winner(...S.sum), score: S.sum, line: 'The flat survived. The toast did not.' }); S.r++; S.ph = 0;
   },
-  hud: S => [S.sum[0], S.sum[1], S.r < 9 ? 'Number ' + (S.r + 1) + ' of 10' : S.r === 9 ? 'Last one, for 3' : 'Sudden death'], hold: .3, pads: S => [['act', MICRO[S.q[S.r][0]].pad || 'Tap']],
+  hud: S => [S.sum[0], S.sum[1], S.solo ? ['No mistakes yet', 'One mistake', 'Two mistakes', 'Three mistakes'][byId('flat').slips(S)] : S.r < 9 ? 'Number ' + (S.r + 1) + ' of 10' : S.r === 9 ? 'Last one, for 3' : 'Sudden death'], hold: .3, pads: S => [['act', MICRO[S.q[S.r][0]].pad || 'Tap']],
   draw(c, S, v) {
     const p = v.p, m = S.p[p], [k, q] = S.q[S.r], M = MICRO[k], cmd = M.cmd ? M.cmd(q) : M.s; if (!m) return; c.fillStyle = M.bg; c.fillRect(v.L, v.T, v.R - v.L, v.B - v.T); const cur = m.r === S.r ? m : this.me(S.r);
-    if (cur.t < 0) { const s = Math.min(1, (cur.t + 1.15) * 6); c.fillStyle = C.ink; c.fillRect(v.L, 130, v.R - v.L, 150); c.save(); c.translate(210, 205); c.scale(s, s); c.rotate(-.03); wrapTxt(c, cmd, 0, 0, 380, 46, C.sun); c.restore(); if (S.r === 9) txt(c, 'Worth 3 points', 210, 310, 24, C.ink, { out: C.pap }); return; }
+    if (cur.t < 0) { const s = Math.min(1, (cur.t + 1.15) * 6); c.fillStyle = C.ink; c.fillRect(v.L, 130, v.R - v.L, 150); c.save(); c.translate(210, 205); c.scale(s, s); c.rotate(-.03); wrapTxt(c, cmd, 0, 0, 380, 46, C.sun); c.restore(); if (S.r === 9 && !S.solo) txt(c, 'Worth 3 points', 210, 310, 24, C.ink, { out: C.pap }); return; }
     M.d(c, cur, q, v, p); box(c, 20, 22, 380 - (v.p === App.me && online() ? 90 : 0), 48, 16, C.ink); txt(c, cmd, 210 - (v.p === App.me && online() ? 45 : 0), 47, Math.min(25, 560 / cmd.length), C.pap);
     if (!cur.k) { c.fillStyle = '#2a153333'; c.fillRect(v.L, 390, v.R - v.L, 12); c.fillStyle = cur.t > M.T * .7 ? C.tom : C.ink; c.fillRect(v.L, 390, (v.R - v.L) * clamp(1 - cur.t / M.T, 0, 1), 12); }
     else { const s = Math.min(1, (S.ph ? 1 : cur.kt * 6)); c.save(); c.translate(210, 226); c.scale(s, s); c.rotate(cur.k === 1 ? -.08 : .08); box(c, -118, -50, 236, 100, 26, cur.k === 1 ? C.teal : C.tom, '#fff', 7); txt(c, cur.k === 1 ? 'Done!' : cur.e && k === 'toast' ? 'Too soon' : 'Oh no', 0, 2, 50, '#fff'); c.restore(); cushion(c, 210, 128, 34, p, { mood: cur.k === 1 ? 'joy' : 'sad', rot: Math.sin(v.t * 8) * .1 }); }

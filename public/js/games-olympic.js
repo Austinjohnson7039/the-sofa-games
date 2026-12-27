@@ -80,7 +80,7 @@ game({
     const p = v.p, m = S.p[p], o = S.p[1 - p]; circ(c, 380, 60, 34, C.sun); const cam = m.ph >= 2 ? (m.ph === 2 ? Math.min(1, m.t / this.fly(m)) : 1) * m.d * 9 : 0, far = -cam * .25;
     for (let i = -1; i < 5; i++) { const x = ((i * 260 + far) % 1300 + 1300) % 1300 - 200; oval(c, x, 330, 170, 70, '#B7DD7E'); } c.fillStyle = '#8CC043'; c.fillRect(v.L, 320, v.R - v.L, v.B - 320); c.fillStyle = '#79AD35'; c.fillRect(v.L, 320, v.R - v.L, 7);
     const X = d => 150 + d * 9 - cam; for (let d = 0; d <= 160; d += 10) { const x = X(d); if (x < v.L - 30 || x > v.R + 30) continue; line(c, x, 320, x, 342, '#fff', 4); txt(c, d, x, 358, 17, '#3F6414'); }
-    for (const [q, col] of [[m.best, PC[p]], [o?.best || 0, PC[1 - p]]]) if (q) { const x = X(q); line(c, x, 322, x, 262, C.ink, 3); poly(c, [[x, 262], [x + 30, 272], [x, 284]], col); }
+    for (const [q, col] of [[m.best, PC[p]], [o?.best || 0, PC[1 - p]]]) if (q && (col === PC[p] || o !== m)) { const x = X(q); line(c, x, 322, x, 262, C.ink, 3); poly(c, [[x, 262], [x + 30, 272], [x, 284]], col); }
     if (m.n > 2) { txt(c, 'Best: ' + m.best.toFixed(1) + ' m', 220, 150, 44, C.ink, { out: C.pap }); if (o?.n < 3) txt(c, 'Waiting for ' + nm(1 - p), 220, 200, 20, C.ink); cushion(c, X(0), 282, 38, p, { mood: 'joy' }); return; }
     txt(c, 'Throw ' + (m.n + 1) + ' of 3', v.L + 14, v.T + 26, 22, C.ink, { a: 'left' });
     if (m.ph < 2) {
@@ -181,7 +181,7 @@ game({
   line: 'Two mattresses, one very long staircase.',
   how: ['Lean left and right through the bends. They throw you outwards.', 'Press both sides at once to tuck: faster, but you cannot steer.', 'Soap makes you fly. Laundry baskets and cats do not. First one down wins.'],
   art: '<rect width="120" height="90" fill="#F6D9A0"/><path d="M48 14h24l48 76H0z" fill="#A86B34"/><path d="M52 14h16l34 76H18z" fill="#E8708A"/><g fill="#C9506B"><path d="M50.500 19h19l2.500 6H48zM45 33h30l4 8H41zM36 51h48l5 11H31zM25 75h70l7 15H18z"/></g><g transform="rotate(-8 60 58)"><rect x="34" y="54" width="52" height="19" rx="8" fill="#fff" stroke="#2A1533" stroke-width="3"/><path d="M42 58v11M52 58v11M68 58v11M78 58v11" stroke="#9CCBF2" stroke-width="4"/><circle cx="60" cy="44" r="16" fill="#E63B2E"/><circle cx="55" cy="41" r="4" fill="#fff"/><circle cx="66" cy="41" r="4" fill="#fff"/><circle cx="55" cy="40" r="2" fill="#2A1533"/><circle cx="66" cy="40" r="2" fill="#2A1533"/><ellipse cx="60" cy="52" rx="4" ry="5" fill="#2A1533"/></g><g transform="translate(74 21)"><circle r="6" fill="#2A4BD8"/><rect x="-9" y="4" width="18" height="5" rx="2" fill="#fff"/></g><path d="M14 40l-8 10M20 56L8 72M106 40l8 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
-  init(S) { S.sd = S.seed; S.w = 0; S.p = [0, 1].map(p => ({ z: 0, x: p ? .35 : -.35, v: 0, l: 0, r: 0, bo: 0, ow: 0, t: 0, dn: 0, i: 0 })); },
+  init(S) { S.sd = S.seed; S.w = 0; S.p = [0, 1].map(p => ({ z: 0, x: S.solo ? 0 : p ? .35 : -.35, v: 0, l: 0, r: 0, bo: 0, ow: 0, t: 0, dn: 0, i: 0 })); },
   input(S, p, b, dn) { S.p[p][b === 'left' ? 'l' : 'r'] = dn ? 1 : 0; },
   step(S, p, dt) {
     const m = S.p[p], o = S.p[1 - p]; if (m.dn) return; m.t += dt; const T = stairs(S.sd), k = T.bend[m.z | 0] || 0, tuck = m.l && m.r, tow = o && o.z > m.z + 2 ? Math.min(2.4, (o.z - m.z) * .07) : 0; m.bo -= dt; m.ow -= dt;
